@@ -269,6 +269,28 @@ export function createBotanicalScene(host,callbacks={}) {
   grain.uniforms.time=uniforms.uTime;grain.uniforms.uAccent=uniforms.uAccent;
   grain.uniforms.tSceneDepth.value=bokeh.renderTargetDepth.texture;
   composer.addPass(grain);composer.addPass(new OutputPass());composer.addPass(galaxy.pass);
+  // One optional first-home arrival. The final pass includes the existing sky
+  // without changing its shader, then removes itself from the settled render.
+  const introEnabled=Boolean(callbacks.intro)&&!reduced;
+  const restingExposure=renderer.toneMappingExposure;
+  const introPass=new ShaderPass({
+    uniforms:{tDiffuse:{value:null},uGain:{value:1}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform sampler2D tDiffuse;uniform float uGain;varying vec2 vUv;void main(){vec4 colour=texture2D(tDiffuse,vUv);gl_FragColor=vec4(colour.rgb*uGain,colour.a);}',
+  });
+  introPass.material.toneMapped=false;
+  composer.addPass(introPass);
+  let introStarted=null,introProgress=introEnabled?0:1,introBlend=introProgress;
+  function applyIntroProgress(value,phase){
+    introProgress=THREE.MathUtils.clamp(value,0,1);
+    introBlend=1-Math.pow(1-introProgress,3);
+    renderer.toneMappingExposure=restingExposure*THREE.MathUtils.lerp(.86,1,introBlend);
+    introPass.uniforms.uGain.value=THREE.MathUtils.lerp(.38,1,introBlend);
+    introPass.enabled=introProgress<1;
+    host.dataset.introProgress=introProgress.toFixed(3);
+    host.dataset.introPhase=phase||(introProgress<1?'entering':'complete');
+  }
+  applyIntroProgress(introProgress,introEnabled?'waiting':'skipped');
 
   let width=host.clientWidth,height=host.clientHeight,zoom=1;
   let angle=-.1,pitch=0,dragging=false,lastX=0,lastY=0;
@@ -285,6 +307,9 @@ export function createBotanicalScene(host,callbacks={}) {
   let depthVariant='mist';
   const cameraProfile={...depthProfiles.mist};
   let readingTarget=0,readingMix=0,workspaceTarget=0,workspaceMix=0;
+  let photoSpaceTarget=false;
+  let modelLinkEnabled = false;
+  let modelPress = null;
   let effectFlags={text:true,pollen:true,breath:true,ribbon:true};
   let hoveredFlower=null,orbitHovered=false,lastHover=-Infinity;
   const orbitHitMeshes=[];
@@ -310,13 +335,14 @@ export function createBotanicalScene(host,callbacks={}) {
   const boundsPoint=new THREE.Vector3();
   let readingElement=null,readingRail=null,homeRail=null;
   const measureReadingRail=()=>{
-    if(!readingElement?.isConnected){readingRail=null;return;}
+    if(photoSpaceTarget||!readingElement?.isConnected){readingRail=null;return;}
     const pane=readingElement.getBoundingClientRect(),hostRect=host.getBoundingClientRect();
     if(width<=700){
       const masthead=document.querySelector('.masthead')?.getBoundingClientRect();
       readingRail={left:width*.07,right:width*.93,top:Math.max(92,(masthead?.bottom??90)-hostRect.top+12),bottom:pane.top-hostRect.top-20};
     }else readingRail={left:pane.right-hostRect.left+40,right:width-Math.max(24,width*.04),top:Math.max(100,pane.top-hostRect.top-12),bottom:Math.min(height-105,pane.bottom-hostRect.top+5)};
   };
+  const useReadingRail=()=>readingTarget&&!photoSpaceTarget&&(width>=1000||width<=700);
   const readingObserver=new ResizeObserver(measureReadingRail);
   function specimenBounds(){
     stage.updateWorldMatrix(true,false);
@@ -346,13 +372,13 @@ export function createBotanicalScene(host,callbacks={}) {
     const parallax=depthEnabled?(narrow?.45:cameraProfile.parallax):.22;
     camera.position.set((narrow?.15:cameraProfile.x)+smoothPointer.x*parallax,(narrow?4.15:cameraProfile.y)+smoothPointer.y*parallax*.34,distance);
     positionTarget.set(.15,narrow?3.65:4.13,0);camera.lookAt(positionTarget);
-    readingMix=THREE.MathUtils.lerp(readingMix,readingTarget,environmentStep);
+    readingMix=THREE.MathUtils.lerp(readingMix,photoSpaceTarget?0:readingTarget,environmentStep);
     workspaceMix=THREE.MathUtils.lerp(workspaceMix,workspaceTarget,environmentStep);
     camera.setViewOffset(width,height,((narrow?.1:.035)-readingMix*(narrow?.16:.30+workspaceMix*.10))*width,0,width,height);
     // Reading views share a real right-hand rail, rather than a percentage
     // nudge that lets wider branches drift back over the text. On phones the
     // rail sits above the copy, so neither the full-width text nor model hides.
-    const framingRail=readingTarget&&(width>=1000||width<=700)?readingRail:!readingTarget&&narrow?homeRail:null;
+    const framingRail=useReadingRail()?readingRail:!readingTarget&&narrow?homeRail:null;
     if(framingRail&&framingRail.right-framingRail.left>100&&framingRail.bottom-framingRail.top>30){
       camera.clearViewOffset();camera.updateMatrixWorld();
       const railWidth=framingRail.right-framingRail.left-10,railHeight=framingRail.bottom-framingRail.top-10;
@@ -379,7 +405,9 @@ export function createBotanicalScene(host,callbacks={}) {
     framingError=Math.max(Math.abs(cameraMotion.x-targetFrame.x),Math.abs(cameraMotion.y-targetFrame.y),Math.abs(cameraMotion.scale-targetFrame.scale)*height,Math.abs(cameraMotion.distance-targetFrame.distance)/targetFrame.distance*height);
     if(framingError<.03){Object.assign(cameraMotion,targetFrame);framingError=0;}
     stage.scale.setScalar(cameraMotion.scale);
-    camera.position.z=cameraMotion.distance;camera.lookAt(positionTarget);
+    // Apply arrival only after calculating the approved framing target: it
+    // never changes specimen geometry, the rail fit or page-transition spring.
+    camera.position.z=cameraMotion.distance*(1+(narrow?.018:.04)*(1-introBlend));camera.lookAt(positionTarget);
     camera.setViewOffset(width,height,cameraMotion.x,cameraMotion.y,width,height);
     bokeh.uniforms.focus.value=camera.position.distanceTo(positionTarget);
     bokeh.uniforms.aperture.value=cameraProfile.aperture*(narrow?.7:1);
@@ -393,11 +421,11 @@ export function createBotanicalScene(host,callbacks={}) {
     scene.fog.density=cameraProfile.fog;
     floorMaterial.uniforms.uReflection.value=cameraProfile.reflection;
     reflector.material.uniforms.uOpenFloor.value=depthVariant==='mist'?1:0;
-    floorOverlay.visible=depthVariant!=='mist';
+    floorOverlay.visible=!photoSpaceTarget&&depthVariant!=='mist';
     grain.uniforms.uView.value.copy(smoothPointer);
   }
   function measureGalaxyInterface(){
-    const nav=document.querySelector('.project-index');
+    const nav=photoSpaceTarget?null:document.querySelector('.project-index');
     if(!nav){homeRail=null;galaxy.setQuietRect?.(null);return;}
     const rect=nav.getBoundingClientRect(),hostRect=host.getBoundingClientRect();
     // Reserve the side opposite the phone index, so switching its alignment
@@ -409,10 +437,50 @@ export function createBotanicalScene(host,callbacks={}) {
   function resize(){const oldWidth=width,oldHeight=height;width=host.clientWidth;height=host.clientHeight;if(cameraMotion){cameraMotion.x*=width/oldWidth;cameraMotion.y*=height/oldHeight;}camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);composer.setSize(width,height);measureReadingRail();measureGalaxyInterface();cameraPlacement();}
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   let downX=0,downY=0,touchGesture=false,wheelDistance=0,lastNavigation=-Infinity;
-  host.addEventListener('pointerdown',event=>{dragging=true;angle=stage.rotation.y;manualBaseline=angle-(projectPoses[activeIndex]??0);rotationVelocity=0;touchGesture=event.pointerType==='touch';downX=lastX=event.clientX;downY=lastY=event.clientY;host.setPointerCapture(event.pointerId);},eventOptions);
+  let lastModelHover = -Infinity;
+  const touchHitOffsets = [[0,0],[-6,0],[6,0],[0,-6],[0,6]];
+
+  function hitsSpecimen(event, rect, touchPadding = false) {
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const padding = touchPadding ? 6 : 0;
+    const bounds = specimenBounds();
+    if (x < bounds.left - padding || x > bounds.right + padding
+      || y < bounds.top - padding || y > bounds.bottom + padding) return false;
+    plant.group.updateWorldMatrix(true, true);
+    const offsets = touchPadding ? touchHitOffsets : [touchHitOffsets[0]];
+    return offsets.some(([dx, dy]) => {
+      pointerNdc.set((x + dx) / rect.width * 2 - 1, 1 - (y + dy) / rect.height * 2);
+      raycaster.setFromCamera(pointerNdc, camera);
+      return raycaster.intersectObject(plant.group, true).length > 0;
+    });
+  }
+
+  host.addEventListener('pointerdown', event => {
+    modelPress = null;
+    if (photoSpaceTarget || !event.isPrimary || event.button !== 0) return;
+    dragging = true;
+    angle = stage.rotation.y;
+    manualBaseline = angle - (projectPoses[activeIndex] ?? 0);
+    rotationVelocity = 0;
+    touchGesture = event.pointerType === 'touch';
+    downX = lastX = event.clientX;
+    downY = lastY = event.clientY;
+    if (modelLinkEnabled && hitsSpecimen(event, host.getBoundingClientRect(), touchGesture)) {
+      modelPress = { pointerId: event.pointerId, touch: touchGesture };
+    }
+    host.setPointerCapture(event.pointerId);
+  }, eventOptions);
   host.addEventListener('pointermove',event=>{
     const rect=host.getBoundingClientRect();pointer.x=(event.clientX-rect.left)/width*2-1;pointer.y=-((event.clientY-rect.top)/height*2-1);
+    if (modelPress?.pointerId === event.pointerId && Math.hypot(event.clientX - downX, event.clientY - downY) > 9) {
+      modelPress = null;
+    }
     if(dragging&&!touchGesture){const turn=(event.clientX-lastX)*.006;angle+=turn;manualBaseline+=turn;pitch=THREE.MathUtils.clamp(pitch+(event.clientY-lastY)*.003,-.23,.23);lastX=event.clientX;lastY=event.clientY;}
+    if (modelLinkEnabled && !dragging && event.pointerType !== 'touch' && performance.now() - lastModelHover > 65) {
+      renderer.domElement.style.cursor = hitsSpecimen(event, rect) ? 'pointer' : '';
+      lastModelHover = performance.now();
+    }
     if(!readingTarget&&!dragging&&performance.now()-lastHover>70){
       pointerNdc.set(pointer.x,pointer.y);raycaster.setFromCamera(pointerNdc,camera);
       orbitHovered=orbit.group.visible&&raycaster.intersectObjects(orbitHitMeshes,false).length>0;
@@ -423,9 +491,29 @@ export function createBotanicalScene(host,callbacks={}) {
       lastHover=performance.now();
     }
   },eventOptions);
-  function release(event){if(dragging&&touchGesture&&!readingTarget&&event.type==='pointerup'){const dx=event.clientX-downX,dy=event.clientY-downY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.2)callbacks.onNavigate?.(dx<0?1:-1);}dragging=false;touchGesture=false;if(host.hasPointerCapture(event.pointerId))host.releasePointerCapture(event.pointerId);}
+  function release(event) {
+    const dx = event.clientX - downX;
+    const dy = event.clientY - downY;
+    const released = event.type === 'pointerup';
+    if (modelLinkEnabled && released && modelPress?.pointerId === event.pointerId
+      && Math.hypot(dx, dy) <= 9
+      && host.contains(document.elementFromPoint(event.clientX, event.clientY))
+      && hitsSpecimen(event, host.getBoundingClientRect(), modelPress.touch)) {
+      callbacks.onReturnHome?.();
+    }
+    modelPress = null;
+    if (dragging && touchGesture && !readingTarget && released && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      callbacks.onNavigate?.(dx < 0 ? 1 : -1);
+    }
+    dragging = false;
+    touchGesture = false;
+    if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId);
+  }
   host.addEventListener('pointerup',release,eventOptions);host.addEventListener('pointercancel',release,eventOptions);
-  host.addEventListener('pointerleave',event=>{hoveredFlower=null;orbitHovered=false;if(!dragging&&(!event.relatedTarget||!host.parentElement.contains(event.relatedTarget)))pointer={x:0,y:0};},eventOptions);
+  host.addEventListener('lostpointercapture', event => {
+    if (modelPress?.pointerId === event.pointerId) modelPress = null;
+  }, eventOptions);
+  host.addEventListener('pointerleave',event=>{renderer.domElement.style.cursor='';hoveredFlower=null;orbitHovered=false;if(!dragging&&(!event.relatedTarget||!host.parentElement.contains(event.relatedTarget)))pointer={x:0,y:0};},eventOptions);
   host.addEventListener('wheel',event=>{if(event.ctrlKey||readingTarget)return;event.preventDefault();const now=performance.now();if(now-lastNavigation<1300)return;wheelDistance+=event.deltaY*(event.deltaMode===1?16:1);if(Math.abs(wheelDistance)>55){callbacks.onNavigate?.(Math.sign(wheelDistance));wheelDistance=0;lastNavigation=now;}},{...eventOptions,passive:false});
   host.addEventListener('keydown',event=>{if(readingTarget)return;if(event.key==='ArrowLeft'){callbacks.onNavigate?.(-1);event.preventDefault();}if(event.key==='ArrowRight'){callbacks.onNavigate?.(1);event.preventDefault();}if(event.key==='Home'){manualBaseline=angle=-.1;rotationVelocity=0;pitch=0;zoom=1;event.preventDefault();}},eventOptions);
   function reportAnchors(){
@@ -435,7 +523,7 @@ export function createBotanicalScene(host,callbacks={}) {
     if(result.vine)result.vine.x+=12;if(result.vessel)result.vessel.x+=15;
     const bounds=specimenBounds();
     host.dataset.modelBounds=JSON.stringify(Object.fromEntries(Object.entries(bounds).map(([key,value])=>[key,Math.round(value*10)/10])));
-    host.dataset.readingRail=readingTarget&&(width>=1000||width<=700)&&readingRail?JSON.stringify(readingRail):'';
+    host.dataset.readingRail=useReadingRail()&&readingRail?JSON.stringify(readingRail):'';
     host.dataset.motion=JSON.stringify({rotation:Number(stage.rotation.y.toFixed(6)),target:Number(rotationTarget.toFixed(6)),velocity:Number(rotationVelocity.toFixed(6)),settled:Math.abs(stage.rotation.y-rotationTarget)<.003&&Math.abs(rotationVelocity)<.02,framingError:Number(framingError.toFixed(3)),framingSettled:framingError<1});
     host.dataset.effects=JSON.stringify({flags:effectFlags,home:!readingTarget,text:orbit.group.userData,breath:breath.stats,atmosphere:atmosphere.group.userData});
     host.dataset.galaxy=JSON.stringify(galaxy.stats);
@@ -456,6 +544,13 @@ export function createBotanicalScene(host,callbacks={}) {
   }
   function animate(now){
     if(disposed)return;const delta=Math.min((now-previous)/1000,.12);previous=now;
+    if(introProgress<1){
+      if(readingTarget)applyIntroProgress(1);
+      else{
+        if(introStarted===null)introStarted=now;
+        applyIntroProgress((now-introStarted)/1100);
+      }
+    }
     if(playing&&!document.hidden)clock+=delta;
     uniforms.uTime.value=clock;
     uniforms.uSpectral.value=THREE.MathUtils.lerp(uniforms.uSpectral.value,spectralTarget,.07);
@@ -480,7 +575,7 @@ export function createBotanicalScene(host,callbacks={}) {
     atmosphere.update(clock,delta,{playing:effectsPlaying,hoveredFlower});
     orbit.update(clock,delta,{playing:effectsPlaying,hovered:orbitHovered});
     cameraPlacement(delta);
-    galaxy.update(clock,delta,{playing:playing&&!document.hidden,reading:!!readingTarget,subjectScale:stage.scale.y});
+    galaxy.update(clock,delta,{playing:playing&&!document.hidden,reading:!!readingTarget&&!photoSpaceTarget,subjectScale:stage.scale.y});
     composer.render();reportAnchors();
     if(firstFrame){firstFrame=false;callbacks.onReady?.();}frame=requestAnimationFrame(animate);
   }
@@ -497,10 +592,17 @@ export function createBotanicalScene(host,callbacks={}) {
     },
     setDepth(value){depthEnabled=value;spatial.group.visible=value;bokeh.enabled=value;galaxy.pass.enabled=value;grain.uniforms.uDepth.value=value?1:0;},
     setDepthVariant(value){if(!depthProfiles[value])return;depthVariant=value;spatial.setVariant(value);host.dataset.depthVariant=value;},
-    setReadingMode(value,workspace=false){
+    setReadingMode(value,workspace=false,modelLink=false,photoSpace=false){
       readingTarget=value?1:0;workspaceTarget=workspace?1:0;
+      photoSpaceTarget=value&&photoSpace;
+      stage.visible=!photoSpaceTarget;
+      reflector.visible=!photoSpaceTarget;
+      modelLinkEnabled = value && modelLink && !photoSpaceTarget;
+      modelPress = null;
+      renderer.domElement.style.cursor = '';
+      if(readingTarget&&introProgress<1)applyIntroProgress(1);
       syncEffects();
-      readingObserver.disconnect();readingElement=value?document.querySelector('.content-view'):null;
+      readingObserver.disconnect();readingElement=value?document.querySelector('.reading-layer.is-current .content-view'):null;
       if(readingElement)readingObserver.observe(readingElement);
       measureReadingRail();
       measureGalaxyInterface();
@@ -521,7 +623,7 @@ export function createBotanicalScene(host,callbacks={}) {
     dispose(){
       disposed=true;cancelAnimationFrame(frame);controller.abort();observer.disconnect();readingObserver.disconnect();galaxy.dispose();breath.dispose();orbit.group.removeFromParent();orbit.dispose();atmosphere.dispose();scene.remove(spatial.group);spatial.dispose();const geometries=new Set(),materialSet=new Set();
       scene.traverse(item=>{if(item.geometry)geometries.add(item.geometry);if(item.material)(Array.isArray(item.material)?item.material:[item.material]).forEach(m=>materialSet.add(m));});
-      geometries.forEach(g=>g.dispose());materialSet.forEach(m=>m.dispose());reflector.getRenderTarget().dispose();envTarget.dispose();pmrem.dispose();bokeh.dispose();bloom.dispose();grain.dispose();composer.dispose();renderer.dispose();host.replaceChildren();
+      geometries.forEach(g=>g.dispose());materialSet.forEach(m=>m.dispose());reflector.getRenderTarget().dispose();envTarget.dispose();pmrem.dispose();bokeh.dispose();bloom.dispose();grain.dispose();introPass.dispose();composer.dispose();renderer.dispose();host.replaceChildren();
     },
   };
 }

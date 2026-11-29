@@ -1,0 +1,46 @@
+/* A first-home arrival only. The navigation stays visible and usable while
+   the existing scene finishes preparing its first frame. */
+.observatory.is-entering:not(.is-ready) .project-index { opacity:.65; }
+.observatory.is-entering.is-ready .masthead {
+  animation:arrival-header 500ms cubic-bezier(.16,1,.3,1) both;
+}
+.observatory.is-entering.is-ready .project-index > .eyebrow {
+  animation:arrival-header 480ms cubic-bezier(.16,1,.3,1) 220ms both;
+}
+.observatory.is-entering.is-ready .project-group {
+  animation:arrival-group 460ms cubic-bezier(.16,1,.3,1) var(--enter-delay,300ms) both;
+}
+.observatory.is-entering.is-ready .scene-footer {
+  animation:arrival-header 480ms cubic-bezier(.16,1,.3,1) 480ms both;
+}
+.observatory .project-index.is-leaving {
+  pointer-events:none;
+  animation:index-leave 180ms ease-out both;
+}
+.observatory .project-index.is-leaving .project-group { animation:none; }
+@keyframes arrival-header {
+  from { opacity:.65; transform:translateY(4px); }
+  to { opacity:1; transform:none; }
+}
+@keyframes arrival-group {
+  from { opacity:.5; transform:translateY(8px); }
+  to { opacity:1; transform:none; }
+}
+@keyframes index-leave {
+  from { opacity:1; }
+  to { opacity:0; }
+}
+@media(max-width:700px) {
+  @keyframes arrival-group {
+    from { opacity:.6; transform:translateY(4px); }
+    to { opacity:1; transform:none; }
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .observatory.is-entering .masthead,
+  .observatory.is-entering .project-index,
+  .observatory.is-entering .project-index > .eyebrow,
+  .observatory.is-entering .project-group,
+  .observatory.is-entering .scene-footer,
+  .observatory .project-index.is-leaving { animation:none; opacity:1; transform:none; }
+}

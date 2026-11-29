@@ -1,5 +1,5 @@
 .photography-gallery { max-width: 100%; }
-.photography-city-filter { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 18px 0; border-block: 1px solid #a5c9f22a; }
+.photography-city-filter { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 18px 0; border: 0; }
 .photography-city-filter button { display: inline-flex; align-items: baseline; gap: 7px; min-height: 32px; padding: 5px 0; color: #859ebf; font: 11px/1.5 var(--mono); }
 .photography-city-filter button span { color: #5e7798; font-size: 9px; }
 .photography-city-filter button[aria-pressed='true'],.photography-city-filter button:hover { color: #e3efff; }

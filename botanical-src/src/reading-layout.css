@@ -1,18 +1,33 @@
-/* Let the scene settle into its reading rail before the text fades in. */
-.observatory.is-content .content-view {
-  animation: reading-content-enter 550ms ease-out both;
+/* The wrappers preserve each mounted reader without adding a positioning box. */
+.reading-layer { display:contents; }
+.reading-layer.is-current > .content-view {
+  animation:reading-content-enter 350ms cubic-bezier(.2,.7,.3,1) both;
 }
 @keyframes reading-content-enter {
-  0%, 64% { opacity:0; }
-  100% { opacity:1; }
+  from { opacity:0; transform:translate3d(0,7px,0); }
+  to { opacity:1; transform:none; }
+}
+.reading-layer.is-outgoing { pointer-events:none; }
+.reading-layer.is-outgoing > .content-view {
+  z-index:3;
+  pointer-events:none;
+  animation:reading-content-exit 180ms ease-out both;
+}
+@keyframes reading-content-exit {
+  from { opacity:var(--reading-exit-opacity,1); transform:var(--reading-exit-transform,none); }
+  to { opacity:0; transform:translate3d(0,-4px,0); }
 }
 @media (prefers-reduced-motion:reduce) {
-  .observatory.is-content .content-view { animation:none; }
+  .reading-layer.is-current > .content-view { animation:none; }
+  .reading-layer.is-outgoing { display:none; }
 }
+/* Reserve room for the three links in the persistent footer. */
+.observatory .content-view { bottom:133px; }
 /* Keep a clear specimen preview above the single-column mobile reader. */
 @media (max-width:700px) {
   .observatory.is-content .content-view {
     top:clamp(240px,36svh,350px);
+    bottom:calc(124px + max(22px, env(safe-area-inset-bottom)));
   }
   .observatory.is-content .content-shade {
     top:clamp(240px,36svh,350px);

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import manifest from './content/photography.json';
 import { useLanguage } from './i18n.jsx';
 import './photography.css';
+import { PhotoCanvas } from './PhotoCanvas.jsx';
 
 const photoUrl = path => new URL(path, 'https://yaohui.me/').href;
 const cities = Object.entries(manifest.cityCounts).map(([id, count]) => ({
@@ -14,15 +15,14 @@ function PhotoLightbox({ photo, index, count, onMove, onClose }) {
   const dialog = useRef(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const opener = document.activeElement;
     const element = dialog.current;
     if (!element.open) element.showModal();
-    return () => {
-      opener?.focus({ preventScroll: true });
-    };
+    return () => opener?.focus({ preventScroll: true });
   }, []);
   useEffect(() => { setLoading(true); setFailed(false); }, [photo.id]);
+
   return createPortal(<dialog className="photography-lightbox" ref={dialog}
     aria-labelledby="photography-lightbox-title" onClose={onClose}
     onClick={event => { if (event.target === event.currentTarget) dialog.current.close(); }}
@@ -50,17 +50,22 @@ function PhotoLightbox({ photo, index, count, onMove, onClose }) {
   </dialog>, document.body);
 }
 
-export function PhotographyGallery() {
+export function PhotographyGallery({ canvasPreview = false }) {
   const {t}=useLanguage();
   const [city, setCity] = useState('all');
   const [selected, setSelected] = useState(null);
   const photos = useMemo(() => city === 'all' ? manifest.photos : manifest.photos.filter(photo => photo.city === city), [city]);
+  const changeCity = cityId => {
+    setCity(cityId);
+    setSelected(null);
+  };
   return <div className="photography-gallery">
     <nav className="photography-city-filter" aria-label={t("Photography locations","摄影地点")}>
-      <button type="button" aria-pressed={city === 'all'} onClick={() => { setCity('all'); setSelected(null); }}>{t('All','全部')} <span>{manifest.count}</span></button>
+      <button type="button" aria-pressed={city === 'all'} onClick={() => changeCity('all')}>{t('All','全部')} <span>{manifest.count}</span></button>
       {cities.map(item => <button type="button" key={item.id} aria-pressed={city === item.id}
-        onClick={() => { setCity(item.id); setSelected(null); }}>{t(item.name,item.nameZh)} <span>{item.count}</span></button>)}
+        onClick={() => changeCity(item.id)}>{t(item.name,item.nameZh)} <span>{item.count}</span></button>)}
     </nav>
+    {canvasPreview ? <PhotoCanvas key={city} photos={photos} photoUrl={photoUrl} intro={city === 'all'} /> : <>
     <p className="photography-collection-count" aria-live="polite">{t(`${photos.length} photographs`,`${photos.length} 张照片`)}{city === 'all' ? t(' / Five places',' / 五个地点') : ` / ${t(cities.find(item => item.id === city).name,cities.find(item => item.id === city).nameZh)}`}</p>
     <div className="photography-grid">
       {photos.map((photo, index) => <button type="button" key={photo.id} className="photography-thumbnail"
@@ -74,5 +79,6 @@ export function PhotographyGallery() {
     {selected !== null && <PhotoLightbox photo={photos[selected]} index={selected} count={photos.length}
       onMove={direction => setSelected(index => (index + direction + photos.length) % photos.length)}
       onClose={() => setSelected(null)} />}
+    </>}
   </div>;
 }

@@ -8,11 +8,61 @@ import { localizeHtml, projectZh } from './i18n-copy.js';
 import { addContactIcons } from './contact-icons.js';
 import './project-narrative.css';
 import './contact-polish.css';
+import './media-loading.css';
 
-const InlinePdf=lazy(()=>import('./InlinePdf.jsx').then(module=>({default:module.InlinePdf})));
-const InlineDemo=lazy(()=>import('./InlineDemo.jsx').then(module=>({default:module.InlineDemo})));
-const ResearchExplorer=lazy(()=>import('./ResearchExplorer.jsx').then(module=>({default:module.ResearchExplorer})));
-const PhotographyGallery=lazy(()=>import('./PhotographyGallery.jsx').then(module=>({default:module.PhotographyGallery})));
+function moduleLoader(importModule,exportName){
+  let pending;
+  return()=>pending??=importModule().then(module=>({default:module[exportName]})).catch(error=>{pending=null;throw error;});
+}
+const loadPdf=moduleLoader(()=>import('./InlinePdf.jsx'),'InlinePdf');
+const loadDemo=moduleLoader(()=>import('./InlineDemo.jsx'),'InlineDemo');
+const loadMap=moduleLoader(()=>import('./ResearchExplorer.jsx'),'ResearchExplorer');
+const loadGallery=moduleLoader(()=>import('./PhotographyGallery.jsx'),'PhotographyGallery');
+const InlinePdf=lazy(loadPdf);
+const InlineDemo=lazy(loadDemo);
+const ResearchExplorer=lazy(loadMap);
+const PhotographyGallery=lazy(loadGallery);
+const coverLoads=new Map();
+
+function warmCover(src){
+  if(!src||typeof Image==='undefined')return Promise.resolve();
+  if(coverLoads.has(src))return coverLoads.get(src);
+  const pending=new Promise((resolve,reject)=>{
+    const image=new Image();
+    image.decoding='async';
+    image.onload=()=>resolve();
+    image.onerror=()=>{coverLoads.delete(src);reject(new Error('Portfolio cover could not be prefetched'));};
+    image.src=src;
+  });
+  coverLoads.set(src,pending);
+  return pending;
+}
+
+export function preloadProjectContent(project){
+  const pending=[];
+  if(project?.pdf)pending.push(loadPdf());
+  if(project?.demoKind!=='urban'&&(project?.demo||project?.demoKind))pending.push(loadDemo());
+  if(project?.site)pending.push(loadMap());
+  if(project?.gallery)pending.push(loadGallery());
+  if(project?.cover)pending.push(warmCover(project.cover));
+  // Imports and the original cover only: authored PDFs/iframes remain lazy.
+  return Promise.allSettled(pending);
+}
+
+function MediaLoading({kind,project}){
+  const {t}=useLanguage();
+  if(kind==='pdf')return <div className={`media-loading media-loading--pdf ${project.presentation==='poster'?'media-loading--poster':''}`} aria-busy="true">
+    <div className="media-loading-toolbar" aria-hidden="true" />
+    <div className="media-loading-cover">
+      {project.cover&&<img src={project.cover} alt={t(`${project.title} portfolio cover`,`${project.title} 作品集封面`)} decoding="async" />}
+      <p className="media-loading-status" role="status">{t('Loading portfolio…','正在载入作品集…')}</p>
+    </div>
+  </div>;
+  const message=kind==='demo'?t('Loading demo…','正在载入演示…'):kind==='map'?t('Loading map…','正在载入地图…'):t('Loading photographs…','正在载入照片…');
+  return <div className={`media-loading media-loading--${kind}`} aria-busy="true">
+    {kind==='demo'?<><div className="media-loading-phone"><p className="media-loading-status" role="status">{message}</p></div><div className="media-loading-demo-tools" aria-hidden="true" /></>:<p className="media-loading-status" role="status">{message}</p>}
+  </div>;
+}
 
 function ExperienceSections() {
   const {t}=useLanguage();
@@ -43,8 +93,14 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
   const projects=sourceProjects.map(localProject);
   const experienceContent=useMemo(()=>localizeHtml(experienceHtml,language),[language]);
   const contactContent=useMemo(()=>addContactIcons(localizeHtml(contactHtml,language)),[language]);
-  const loading=<p className="work-loading" role="status">{t('Loading the experience…','正在加载体验…')}</p>;
   const workspace=view==='project'&&!project.gallery;
+  if(project?.gallery)return <section className="content-view content-view--project content-view--gallery content-view--photo-canvas" aria-label={project.title}>
+    <header className="photo-space-heading">
+      <a className="back-to-scene" href="#home">← {t('BACK TO INDEX','返回作品目录')}</a>
+      <h1>{project.fullTitle||project.title}</h1>
+    </header>
+    <Suspense fallback={<MediaLoading kind="gallery" />}><PhotographyGallery canvasPreview /></Suspense>
+  </section>;
   return <section className={`content-view content-view--${view} ${workspace?'content-view--workspace':''} ${project?.gallery?'content-view--gallery':''}`} aria-label={view==='experience'?t('Experience','经历'):view==='contact'?t('Contact','联系方式'):project.title}>
     <a className="back-to-scene" href="#home">← {t('BACK TO INDEX','返回作品目录')}</a>
     {view==='experience'&&<>
@@ -64,18 +120,15 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
       <header className="page-heading"><span className="eyebrow">{project.number} / {project.category}</span><h1>{project.fullTitle||project.title}</h1>
         {project.site&&<a className="project-platform-link" href={project.site} target="_blank" rel="noopener noreferrer"><span>{t('Explore the full platform','打开废塑料探索平台')}</span><svg className="external-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10" /></svg></a>}
         {project.role&&<p>{project.role}</p>}<p className={`project-overview ${project.gallery?'project-overview--single-line':''}`}>{project.summary}</p></header>
-      <Suspense fallback={loading}>
         {project.pdf&&<div className={`project-workspace ${!project.demo&&!project.demoKind?'project-workspace--document':''}`}>
-          <div className="project-pdf-column"><InlinePdf src={project.pdf} cover={project.cover} title={project.title} direction={project.pdfDirection} presentation={project.presentation} /></div>
+          <div className="project-pdf-column"><Suspense fallback={<MediaLoading kind="pdf" project={project} />}><InlinePdf src={project.pdf} cover={project.cover} title={project.title} direction={project.pdfDirection} presentation={project.presentation} /></Suspense></div>
           {(project.demo||project.demoKind)&&<aside className="project-demo-column" aria-label={t(`${project.title} app experience`,`${project.title}应用体验`)}>
             <span className="media-label">{t('TRY THE EXPERIENCE','交互体验')}</span>
-            {project.demoKind==='urban'?<UrbanDemo />:<InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} />}
+            <Suspense fallback={<MediaLoading kind="demo" />}>{project.demoKind==='urban'?<UrbanDemo />:<InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} />}</Suspense>
           </aside>}
         </div>}
-        {!project.pdf&&project.demo&&<div className="project-demo-solo"><InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} /></div>}
-        {project.site&&<ResearchExplorer />}
-        {project.gallery&&<PhotographyGallery />}
-      </Suspense>
+        {!project.pdf&&project.demo&&<div className="project-demo-solo"><Suspense fallback={<MediaLoading kind="demo" />}><InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} /></Suspense></div>}
+        {project.site&&<Suspense fallback={<MediaLoading kind="map" />}><ResearchExplorer /></Suspense>}
       {(project.details?.length>0||project.tables?.length>0)&&<div className="project-narrative" aria-label={t('Project details and results','项目详情与结果')}>
         {project.details?.map(section=><section key={section.heading} className="project-narrative-section"><h2>{section.heading}</h2>{section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}{section.items?.length>0&&<ul>{section.items.map(item=><li key={item}>{item}</li>)}</ul>}</section>)}
         {project.tables?.map(table=><section key={table.title} className="project-result-section"><h2>{table.title}</h2><div className="project-result-scroll" tabIndex={0} role="region" aria-label={table.title}><table><thead><tr>{table.columns.map(column=><th key={column} scope="col">{column}</th>)}</tr></thead><tbody>{table.rows.map((row,index)=><tr key={index}>{row.map((cell,column)=><td key={column}>{cell}</td>)}</tr>)}</tbody></table></div><p className="project-table-caption">{table.caption}</p></section>)}
