@@ -269,6 +269,13 @@
 }
 
 .photo-space-hint--touch { display: none; }
+.photo-space-dismiss {
+  position: absolute;
+  inset: 0;
+  z-index: 180;
+  pointer-events: auto;
+  cursor: zoom-out;
+}
 .photo-space[data-focused] .photo-space-print { pointer-events: none; }
 .photo-space[data-focused] .photo-space-print[data-selected] { z-index: 190; pointer-events: auto; cursor: default; }
 .observatory.is-photo-space .section-navigation { text-shadow: 0 1px 5px #020611, 0 1px 8px #020611; }

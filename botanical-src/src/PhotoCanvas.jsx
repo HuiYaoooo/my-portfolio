@@ -340,6 +340,7 @@ export function PhotoCanvas({ photos, photoUrl, intro }) {
       else camera.current?.step(horizontal * .13, vertical * .13);
     }}>
     <div className="photo-space-stage" role="group" aria-label={t('Photographs by location', '按地点排列的摄影集')}>
+      {isFocused && <div className="photo-space-dismiss" aria-hidden="true" onClick={close} />}
       <svg ref={network} className="photo-geography" aria-hidden="true">
         {geography.lines.map(({ trunk }, index) => <g key={index} ref={node => { lines.current[index] = node; }}>
           <path className={trunk ? 'photo-geography-trunk' : 'photo-geography-branch'} />
