@@ -1,0 +1,36 @@
+.urban-inline-screen .urban-map {
+  position:absolute; inset:12.3% 0 13%; z-index:1; overflow:hidden; overflow:clip;
+  touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;
+  display:grid; place-items:center; background:#eeeae0; color:#473e36;
+  font:500 13px/1.4 system-ui,sans-serif;
+}
+.urban-map:active {cursor:grabbing}
+.urban-map canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.urban-map button {color:inherit; padding:0; cursor:pointer;touch-action:none}
+.urban-map .urban-pin {
+  --size:clamp(32px,12cqw,42px);
+  position:absolute;top:0;left:0;width:var(--size);height:calc(var(--size) + 7px);
+  border:0;background:transparent;filter:drop-shadow(0 2px 3px #4834194d);transition:none;
+}
+.urban-map .urban-pin[hidden],.urban-pin:not([style]){display:none}
+.urban-map .urban-pin::before {
+  content:"";position:absolute;bottom:0;left:50%;translate:-50%;border:8px solid transparent;
+  border-top:11px solid #c94338;border-bottom:0;
+}
+.urban-map .urban-pin img {
+  position:absolute;inset:0;box-sizing:border-box;width:var(--size);height:var(--size);
+  background:white;border:2px solid #c94338;border-radius:50%;object-fit:contain;
+  pointer-events:none;transition:scale .15s ease;
+}
+@media(hover:hover){.urban-pin:hover img{scale:1.09}}
+.urban-map .urban-map-tag,.urban-map-tools {
+  position:absolute;background:#fffefaf5;box-shadow:0 2px 8px #46371e26;border-radius:14px;
+}
+.urban-map-tag {top:9px;left:9px;padding:4px 9px;font-size:11px;pointer-events:none}
+.urban-map-tag::before {content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#c94338;margin-right:5px;vertical-align:2px}
+.urban-map-tools {bottom:26px;right:9px;display:grid;padding:2px}
+.urban-map-tools button {display:grid;place-items:center;width:34px;height:34px;font:400 22px/1 system-ui}
+.urban-map-tools button+button {border-top:1px solid #e7e3db}
+.urban-map-credit {position:absolute;bottom:0;right:0;display:flex;gap:5px;background:#ffffffde;font:10px/1.6 system-ui;padding:0 5px;border-radius:5px 0 0}
+.urban-map-credit a {color:#36494f}
+.urban-map :focus-visible,.urban-map:focus-visible{outline:2px solid #216198;outline-offset:-2px}
