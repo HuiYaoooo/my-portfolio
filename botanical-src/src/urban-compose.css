@@ -1,0 +1,72 @@
+.urban-publish {
+  position:absolute; inset:5.4% 0 0; z-index:6;
+  border-radius:0 0 10.69cqw 10.69cqw; background:white;
+  display:flex; flex-direction:column;
+  font:400 max(13px,4cqw)/1.45 system-ui,sans-serif;
+  color:#24201f; color-scheme:light; text-align:left;
+}
+.urban-publish::after {
+  content:""; position:absolute; left:32.8%; bottom:2cqw;
+  width:34.4%; height:1.28cqw; border-radius:2cqw; background:black;
+}
+.urban-publish button {
+  background:none; border:0; padding:0; cursor:pointer; font:inherit; color:inherit;
+  letter-spacing:normal; touch-action:manipulation;
+}
+.urban-publish button:disabled { cursor:default; opacity:.48; }
+.urban-publish button:active:not(:disabled) { opacity:.7; }
+.urban-publish button:focus-visible { outline:2px solid #356abc; outline-offset:-2px; }
+.urban-publish svg { display:block; width:max(18px,5.4cqw); flex:none; }
+.urban-publish > header {
+  flex:none; display:grid; grid-template-columns:14cqw auto 14cqw;
+  font-size:max(15px,4.6cqw); align-items:center; text-align:center;
+  padding:1cqw 2cqw; background:linear-gradient(#f7f7f7,white);
+}
+.urban-publish > header button { display:grid; place-items:center; height:max(36px,12cqw); }
+.urban-publish .up-body { min-height:0; flex:1; padding:3cqw 5.6cqw; overflow:auto; scrollbar-width:none; overscroll-behavior:contain; }
+.urban-publish .up-photos,.urban-publish .up-strip { display:flex; align-items:start; gap:2cqw; }
+.urban-publish .up-strip { position:relative; min-width:0; overflow-x:auto; scrollbar-width:none; }
+.up-photos button {
+  position:relative; overflow:hidden; flex:none; width:20.65cqw; aspect-ratio:1; border-radius:2.8cqw;
+  background:#f6f5f5; font-size:max(12px,3.5cqw);
+}
+.up-photos .up-add {
+  display:flex; align-items:center; justify-content:center; flex-direction:column;
+  gap:1cqw; background:#f6f5f5; color:#504b49;
+}
+.up-photos .up-add:only-child { width:100%; aspect-ratio:2.45; font-weight:500; }
+.up-photos .up-add:only-child svg { width:8cqw; color:#d15141; margin-bottom:1cqw; }
+.up-photos .up-add small,.urban-publish footer small,.up-title span { color:#746e6c; font-size:max(11px,3.2cqw); font-weight:400; }
+.up-photos .up-thumb[aria-expanded=true]::after {
+  content:""; position:absolute; inset:0; border:2px solid #e76352; border-radius:inherit;
+}
+.up-photos .up-thumb span {
+  position:absolute; inset:1.4cqw auto auto 1.4cqw; padding:0 1.8cqw;
+  font-size:max(10px,3.1cqw); border-radius:1.4cqw; color:white; background:#292322bc;
+}
+.up-photos .up-thumb img { display:block; width:100%; height:100%; object-fit:cover; }
+.urban-publish .up-tools {
+  display:grid; grid-template-columns:16% 16% auto 16%;
+  margin-top:2.3cqw; border-radius:2.8cqw; background:#f6f5f5;
+}
+.up-tools button { display:grid; place-items:center; height:max(34px,10.5cqw); font-size:max(12px,3.7cqw); }
+.up-tools button:last-child,.urban-publish [role=alert] { color:#be4534; }
+.urban-publish [role=alert] { padding:2cqw 0; }
+.urban-publish :is(input[type=text],textarea) {
+  flex:1; min-width:0; width:100%; padding:0; border:0; border-radius:0; background:none;
+  color:inherit; font:400 16px/1.55 system-ui,sans-serif; resize:none; caret-color:#c84535;
+}
+.urban-publish :is(input[type=text],textarea):focus { outline:none; }
+.urban-publish :is(input,textarea)::placeholder { color:#837e7c; opacity:1; }
+.urban-publish textarea { display:block; margin:3.8cqw 0; height:40cqw; }
+.urban-publish input:focus::placeholder,.urban-publish textarea:focus::placeholder { color:#a34d42; }
+.urban-publish label { display:flex; align-items:center; gap:2.2cqw; }
+.urban-publish label:focus-within { border-color:#d15141; }
+.urban-publish .up-title { margin-top:3cqw; padding:3.4cqw 0; border-bottom:1px solid #efeded; }
+.up-title input[type=text] { font-weight:600; font-size:max(17px,4.8cqw); }
+.up-title span { flex:none; }
+.urban-publish .up-extra { min-height:max(36px,12.5cqw); border-top:1px solid #efeded; }
+.urban-publish > footer { flex:none; padding:2cqw 5.6cqw 8cqw; text-align:center; }
+.urban-publish footer > div { display:grid; grid-template-columns:37% auto; gap:3.5cqw; margin-top:3cqw; }
+.urban-publish footer button { min-height:max(40px,12cqw); border-radius:9cqw; font-weight:600; background:#f2f1ef; }
+.urban-publish footer button:last-child { background:#cc4938; color:white; }

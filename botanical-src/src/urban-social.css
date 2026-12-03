@@ -1,0 +1,62 @@
+.urban-social {
+  position:absolute;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  color:#172236;
+  font:400 max(12px,4cqw)/1.45 system-ui,sans-serif;
+  text-align:left;
+}
+.urban-social > * { position:absolute; }
+.urban-social button {
+  padding:0;
+  color:inherit;
+  border:0;
+  background:none;
+  font:inherit;
+  cursor:pointer;
+}
+.urban-social .us-target { pointer-events:auto; }
+.urban-social button:focus-visible { outline:2px solid #36609c; outline-offset:-2px; }
+.urban-social .us-mark, .urban-social .us-count { background:white; }
+.urban-social .us-count, .urban-social .us-followers { display:flex; align-items:center; }
+.urban-social .us-count { font:500 3.75cqw/1 system-ui,sans-serif; color:#687287; }
+.urban-social .us-followers { font:700 4.3cqw/1 system-ui,sans-serif; background:#f7f7f7; }
+.urban-social .us-comments { inset:0; pointer-events:auto; }
+.urban-social .us-shade { position:absolute; inset:0; background:#1722364d; }
+.urban-social .us-sheet {
+  position:absolute;
+  inset:auto 0 0;
+  padding:4cqw 6cqw 13cqw;
+  border-radius:7cqw 7cqw 0 0;
+  background:white;
+  animation:us-open .2s ease-out;
+}
+.urban-social .us-caption, .urban-social form { display:flex; align-items:center; justify-content:space-between; gap:3cqw; }
+.urban-social .us-caption strong { font-size:1.16em; }
+.urban-social .us-caption button { width:32px; height:32px; font-size:24px; line-height:1; }
+.urban-social small { color:#626d7b; font-size:1em; }
+.urban-social .us-messages {
+  max-height:72cqw;
+  overflow:auto;
+  overscroll-behavior:contain;
+  overflow-wrap:anywhere;
+  overflow-anchor:none;
+}
+.urban-social .us-messages > div { margin-top:4cqw; padding:3cqw 4cqw; border-radius:4cqw; background:#f2f5f9; }
+.urban-social form { margin:6cqw 0 0; }
+.urban-social input {
+  flex:1;
+  min-width:0;
+  padding:2.5cqw 4cqw;
+  border:1px solid #d1d9e3;
+  border-radius:2em;
+  color:inherit;
+  background:white;
+  font:400 16px/1.3 system-ui,sans-serif;
+  color-scheme:light;
+}
+.urban-social form button { padding:3cqw 4cqw; border-radius:2em; background:#223650; color:white; }
+.urban-social form button:disabled { opacity:.45; cursor:default; }
+@keyframes us-open { from { opacity:.2; transform:translateY(3cqw); } }
+@media (prefers-reduced-motion:reduce) { .urban-social .us-sheet { animation:none; } }

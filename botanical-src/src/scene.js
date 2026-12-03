@@ -334,15 +334,26 @@ export function createBotanicalScene(host,callbacks={}) {
   for(const x of [specimenBox.min.x,specimenBox.max.x])for(const y of [specimenBox.min.y,specimenBox.max.y])for(const z of [specimenBox.min.z,specimenBox.max.z])specimenCorners.push(new THREE.Vector3(x,y,z));
   const boundsPoint=new THREE.Vector3();
   let readingElement=null,readingRail=null,homeRail=null;
+  const compactLandscape=()=>host.parentElement.classList.contains('is-wildlife') && workspaceTarget && width>700 && width<=960 && height<=520;
   const measureReadingRail=()=>{
     if(photoSpaceTarget||!readingElement?.isConnected){readingRail=null;return;}
     const pane=readingElement.getBoundingClientRect(),hostRect=host.getBoundingClientRect();
     if(width<=700){
       const masthead=document.querySelector('.masthead')?.getBoundingClientRect();
-      readingRail={left:width*.07,right:width*.93,top:Math.max(92,(masthead?.bottom??90)-hostRect.top+12),bottom:pane.top-hostRect.top-20};
-    }else readingRail={left:pane.right-hostRect.left+40,right:width-Math.max(24,width*.04),top:Math.max(100,pane.top-hostRect.top-12),bottom:Math.min(height-105,pane.bottom-hostRect.top+5)};
+      const top=host.parentElement.classList.contains('is-wildlife')
+        ? Math.max(16,(masthead?.top??hostRect.top+18)-hostRect.top)
+        : Math.max(92,(masthead?.bottom??90)-hostRect.top+12);
+      readingRail={left:width*.07,right:width*.93,top,bottom:pane.top-hostRect.top-20};
+    }else {
+      readingRail={
+        left:pane.right-hostRect.left+40,
+        right:width-Math.max(24,width*.04),
+        top:compactLandscape()?pane.top-hostRect.top:Math.max(100,pane.top-hostRect.top-12),
+        bottom:compactLandscape()?pane.bottom-hostRect.top-10:Math.min(height-105,pane.bottom-hostRect.top+5),
+      };
+    }
   };
-  const useReadingRail=()=>readingTarget&&!photoSpaceTarget&&(width>=1000||width<=700);
+  const useReadingRail=()=>readingTarget&&!photoSpaceTarget&&(width>=1000||width<=700||compactLandscape());
   const readingObserver=new ResizeObserver(measureReadingRail);
   function specimenBounds(){
     stage.updateWorldMatrix(true,false);

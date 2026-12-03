@@ -7,7 +7,9 @@ const prefersReducedMotion = () => typeof window !== 'undefined'
 
 export function ReadingTransition({ view, project, projects }) {
   const routeKey = view === 'home' ? null : view === 'project' ? project?.number ?? null : view;
-  const makeEntry = () => routeKey === null ? null : { key: routeKey, view, project, projects };
+  const makeEntry = () => routeKey === null ? null : {
+    key: routeKey, view, project, projects, directEntry: project?.demoKind === 'urban',
+  };
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   const [layers, setLayers] = useState(() => ({ current: makeEntry(), outgoing: null }));
   const layerNodes = useRef(new Map());
@@ -35,9 +37,12 @@ export function ReadingTransition({ view, project, projects }) {
         if (sameProps && (!reducedMotion || !previous.outgoing)) return previous;
         return { current: next, outgoing: reducedMotion ? null : previous.outgoing };
       }
+      // The continuous Urban Wildlife article replaces the previous reader
+      // immediately, including when leaving it for another project.
+      const direct = next?.directEntry || previous.current?.project?.demoKind === 'urban';
       return {
-        current: next,
-        outgoing: !reducedMotion && previous.current
+        current: next && direct ? { ...next, directEntry: true } : next,
+        outgoing: !reducedMotion && !direct && previous.current
           ? { ...previous.current, exitOpacity, exitTransform }
           : null,
       };
@@ -63,6 +68,7 @@ export function ReadingTransition({ view, project, projects }) {
         else layerNodes.current.delete(entry.key);
       }}
       className={`reading-layer ${current ? 'is-current' : 'is-outgoing'}`}
+      data-direct-entry={current && entry.directEntry || undefined}
       aria-hidden={current ? undefined : true}
       inert={current ? undefined : true}
       style={current ? undefined : {

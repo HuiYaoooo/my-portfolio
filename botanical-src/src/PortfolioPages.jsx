@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import experienceHtml from './content/experience.html?raw';
 import contactHtml from './content/contact.html?raw';
-import { UrbanDemo } from './UrbanDemo.jsx';
+import habitatMap from './media/wildlife/habitat-map.webp';
+import { WildlifeStory } from './WildlifeStory.jsx';
 import './experience.css';
 import { useLanguage } from './i18n.jsx';
 import { localizeHtml, projectZh } from './i18n-copy.js';
@@ -19,6 +20,7 @@ const loadDemo=moduleLoader(()=>import('./InlineDemo.jsx'),'InlineDemo');
 const loadMap=moduleLoader(()=>import('./ResearchExplorer.jsx'),'ResearchExplorer');
 const loadGallery=moduleLoader(()=>import('./PhotographyGallery.jsx'),'PhotographyGallery');
 const InlinePdf=lazy(loadPdf);
+const WildlifePdf=lazy(moduleLoader(()=>import('./WildlifePdf.jsx'),'InlinePdf'));
 const InlineDemo=lazy(loadDemo);
 const ResearchExplorer=lazy(loadMap);
 const PhotographyGallery=lazy(loadGallery);
@@ -40,6 +42,7 @@ function warmCover(src){
 
 export function preloadProjectContent(project){
   const pending=[];
+  if(project?.demoKind==='urban')return Promise.allSettled([warmCover(habitatMap)]);
   if(project?.pdf)pending.push(loadPdf());
   if(project?.demoKind!=='urban'&&(project?.demo||project?.demoKind))pending.push(loadDemo());
   if(project?.site)pending.push(loadMap());
@@ -116,7 +119,10 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
         <a href="https://github.com/CosmosMuseum/cosmos-museum-galaxy" target="_blank" rel="noreferrer">{t('Galaxy shader · Source','星河着色器 · 项目来源')}</a>
       </footer>
     </>}
-    {view==='project'&&<>
+    {project?.demoKind==='urban'&&<WildlifeStory project={project} projects={projects}>
+      <Suspense fallback={<MediaLoading kind="pdf" project={project}/>}><WildlifePdf src={project.pdf} cover={project.cover} title={project.title} direction={project.pdfDirection} initialOpen/></Suspense>
+    </WildlifeStory>}
+    {view==='project'&&project.demoKind!=='urban'&&<>
       <header className="page-heading"><span className="eyebrow">{project.number} / {project.category}</span><h1>{project.fullTitle||project.title}</h1>
         {project.site&&<a className="project-platform-link" href={project.site} target="_blank" rel="noopener noreferrer"><span>{t('Explore the full platform','打开废塑料探索平台')}</span><svg className="external-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10" /></svg></a>}
         {project.role&&<p>{project.role}</p>}<p className={`project-overview ${project.gallery?'project-overview--single-line':''}`}>{project.summary}</p></header>
@@ -124,7 +130,7 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
           <div className="project-pdf-column"><Suspense fallback={<MediaLoading kind="pdf" project={project} />}><InlinePdf src={project.pdf} cover={project.cover} title={project.title} direction={project.pdfDirection} presentation={project.presentation} /></Suspense></div>
           {(project.demo||project.demoKind)&&<aside className="project-demo-column" aria-label={t(`${project.title} app experience`,`${project.title}应用体验`)}>
             <span className="media-label">{t('TRY THE EXPERIENCE','交互体验')}</span>
-            <Suspense fallback={<MediaLoading kind="demo" />}>{project.demoKind==='urban'?<UrbanDemo />:<InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} />}</Suspense>
+            <Suspense fallback={<MediaLoading kind="demo" />}><InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} /></Suspense>
           </aside>}
         </div>}
         {!project.pdf&&project.demo&&<div className="project-demo-solo"><Suspense fallback={<MediaLoading kind="demo" />}><InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} /></Suspense></div>}

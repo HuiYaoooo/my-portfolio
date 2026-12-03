@@ -1,0 +1,136 @@
+/* Field centres in the 786 × 1704 screen are 104px apart, starting at y=442. */
+.urban-inline-screen .urban-booking-fields {
+  position:absolute;
+  z-index:2;
+  left:6.1%;
+  top:22.89%;
+  width:87.8%;
+  height:30.52%;
+  display:grid;
+  grid-template-rows:repeat(5,minmax(0,1fr));
+}
+.urban-booking-field { position:relative; }
+.urban-inline-screen .urban-booking-field > button {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  margin:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  opacity:0;
+  cursor:pointer;
+  color-scheme:light;
+  font-size:16px;
+}
+.urban-booking-value {
+  position:absolute;
+  inset:16% 10% 16% 32%;
+  display:flex;
+  align-items:center;
+  padding-left:.4%;
+  pointer-events:none;
+  white-space:nowrap;
+  color:#3e302d;
+  font:400 4cqi/1.2 "PingFang SC", system-ui, sans-serif;
+  letter-spacing:normal;
+}
+.urban-booking-value:not(:empty) { background:white; }
+.urban-booking-field > :focus-visible + .urban-booking-value {
+  outline:2px solid #ae403a;
+  outline-offset:2px;
+}
+.urban-inline-screen .urban-booking-species {
+  position:absolute;
+  top:17.4%;
+  right:6.1%;
+  transform:translateY(-50%);
+  font:500 3.55cqi/1.3 "PingFang SC", system-ui, sans-serif;
+  color:#ac4333;
+  letter-spacing:0;
+}
+.urban-inline-screen .urban-sheet-layer {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:flex-end;
+  z-index:10;
+  background:rgb(26 18 16 / .34);
+  border-radius:10.69% / 4.93%;
+  overflow:hidden;
+  overflow:clip;
+}
+.urban-inline-screen .urban-booking-sheet {
+  position:relative;
+  box-sizing:border-box;
+  width:100%;
+  padding:5cqi 6cqi 12cqi;
+  background:white;
+  color:#3e302d;
+  font:400 4.2cqi/1.4 "PingFang SC", system-ui, sans-serif;
+  letter-spacing:normal;
+  text-align:left;
+  border-radius:7cqi 7cqi 0 0;
+  outline:none;
+  animation:urban-sheet-appear .24s cubic-bezier(.2,.7,.3,1);
+}
+.urban-booking-sheet::after {
+  content:"";
+  position:absolute;
+  bottom:2cqi;
+  left:33%;
+  width:34%;
+  height:1.25cqi;
+  border-radius:1cqi;
+  background:#161212;
+}
+.urban-inline-screen .urban-sheet-layer .urban-booking-sheet button {
+  margin:0;
+  padding:0;
+  min-height:12cqi;
+  color:inherit;
+  background:transparent;
+  border:0;
+  border-radius:3cqi;
+  font:inherit;
+  letter-spacing:normal;
+  outline:none;
+}
+.urban-sheet-heading {display:flex; align-items:center; justify-content:space-between;}
+.urban-sheet-heading strong {font-size:5.3cqi; font-weight:600;}
+.urban-sheet-caption {color:#946256; font-size:3.7cqi;}
+.urban-sheet-label {margin:4cqi 0 2cqi; font-weight:500;}
+.urban-sheet-options {display:grid; gap:2cqi;}
+.urban-sheet-options.dates {grid-template-columns:repeat(3,minmax(0,1fr));}
+.urban-sheet-options.hours {grid-template-columns:repeat(4,minmax(0,1fr));}
+.urban-sheet-options.places {margin-top:5cqi;}
+.urban-inline-screen .urban-booking-sheet .urban-sheet-options button {background:#f7f5f4;}
+.urban-inline-screen .urban-booking-sheet .urban-sheet-options.dates button {min-height:16cqi;}
+.urban-sheet-options small {display:block; font-size:3.7cqi; font-variant-numeric:tabular-nums;}
+.urban-inline-screen .urban-booking-sheet .urban-sheet-options button[aria-pressed=true] {
+  background:#fff0ed;
+  color:#a43624;
+  box-shadow:inset 0 0 0 1px #df6552;
+}
+.urban-inline-screen .urban-sheet-layer .urban-booking-sheet .urban-sheet-confirm {
+  width:100%;
+  margin-top:6cqi;
+  border-radius:8cqi;
+  color:white;
+  background:#cc4938;
+  font-size:4.6cqi;
+  font-weight:600;
+}
+.urban-inline-screen .urban-booking-sheet .urban-sheet-confirm:disabled {opacity:.5; cursor:default;}
+.urban-inline-screen .urban-sheet-layer .urban-booking-sheet button:focus-visible {
+  outline:2px solid #883327;
+  outline-offset:1px;
+}
+@keyframes urban-sheet-appear {
+  /* Keep the actions inside the screen even when focused during entry. */
+  from {transform:translateY(8cqi); opacity:0;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .urban-inline-screen .urban-booking-sheet {animation:none;}
+}

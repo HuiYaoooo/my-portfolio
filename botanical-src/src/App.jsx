@@ -148,6 +148,7 @@ export function App() {
     if(openProject)setActive(projects.indexOf(openProject));
     else if(view==='home')setActive(0);
     const frame=requestAnimationFrame(()=>{
+      if(canvasHost.current?.parentElement)canvasHost.current.parentElement.scrollTop=0;
       scene.current?.setReadingMode?.(reading,view==='project'&&!openProject?.gallery,view==='project',photoSpace);
       const pane=document.querySelector('.reading-layer.is-current .content-view');
       const target=route==='#experience'?pane:pane?.querySelector(`#${route.slice(1)}`);
@@ -162,7 +163,7 @@ export function App() {
     return ()=>clearInterval(timer);
   }, [playing,ready,mode]);
 
-  return <main className={`observatory ${ready ? 'is-ready' : ''} ${!introComplete?'is-entering':''} ${reading?'hide-labels':''} ${playing?'':'is-paused'} ${reading?'is-content':''} ${photoSpace?'is-photo-space':''}`}>
+  return <main className={`observatory ${ready ? 'is-ready' : ''} ${!introComplete?'is-entering':''} ${reading?'hide-labels':''} ${playing?'':'is-paused'} ${reading?'is-content':''} ${photoSpace?'is-photo-space':''} ${openProject?.demoKind==='urban'?'is-wildlife':''}`}>
     <div className="scene-host" ref={canvasHost} role="region" aria-label={t('3D portfolio installation: drag to rotate, use the wheel or arrow keys to browse projects, or swipe on mobile','三维作品装置：鼠标拖动旋转，滚轮或左右方向键切换作品，手机横滑切换')} aria-hidden={reading} tabIndex={reading?-1:0} />
     <div className="edge-shade" aria-hidden="true" />
     {reading&&!photoSpace&&<div className="content-shade" aria-hidden="true" />}

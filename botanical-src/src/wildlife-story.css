@@ -1,0 +1,159 @@
+/* On desktop the work reads as one page with the live specimen in the right margin. */
+@media (min-width:701px) and (min-height:521px), (min-width:961px) {
+  .observatory.is-wildlife {
+    height:100dvh;
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    scrollbar-width:thin;
+    scrollbar-color:#30435c #07101c;
+  }
+  .observatory.is-wildlife .scene-host,
+  .observatory.is-wildlife .content-shade,
+  .observatory.is-wildlife .edge-shade {position:fixed;}
+  .observatory.is-wildlife .reading-layer > .content-view--workspace {
+    position:relative;
+    inset:auto;
+    margin:0 0 0 5.4%;
+    padding:clamp(88px,12vh,122px) 12px 94px 0;
+    overflow:visible;
+  }
+  .observatory.is-wildlife .scene-footer {
+    position:fixed;
+    inset:auto 0 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    padding:5px 5.4%;
+    background:#050c18;
+  }
+  .is-wildlife .scene-footer .section-navigation {flex-direction:row;align-items:center;gap:24px;font-size:15px;}
+  .is-wildlife .scene-footer .section-navigation a {display:inline-flex;align-items:center;min-height:36px;}
+  .is-wildlife .scene-footer .material-selector {display:flex;}
+}
+.wildlife-story { color:#d9e5f5; font-family:var(--font-ui); }
+.wildlife-heading h1, .wildlife-story h2 {
+  margin:0;
+  letter-spacing:-.04em;
+  font-size:clamp(30px,3.25vw,54px);
+  font-weight:400;
+  line-height:1.12;
+  text-wrap:balance;
+}
+.wildlife-story h2 { font-size:clamp(22px,2.3vw,36px); }
+.wildlife-byline {
+  display:flex; align-items:center; flex-wrap:wrap; gap:6px 24px;
+  margin-top:12px; font-size:13px; color:#a5bad3;
+}
+.wildlife-byline a { color:#dbeaff; text-decoration:underline; text-underline-offset:4px; }
+.wildlife-story p { margin:16px 0 0; max-width:76ch; color:#b7c8dd; font-size:clamp(15px,1.15vw,18px); line-height:1.64; }
+.wildlife-field { margin:clamp(20px,2.4vw,36px) 0 0; }
+.wildlife-crop { overflow:hidden; }
+.wildlife-street { position:relative; }
+.wildlife-street img, .nest-panel img { display:block; width:100%; height:auto; }
+.wildlife-marker {
+  position:absolute; transform:translate(-50%,-100%); width:44px; height:46px;
+  display:grid; justify-items:center; align-items:start; padding:0; border:0; background:none; cursor:pointer;
+}
+.wildlife-marker span {
+  display:grid; place-items:center; width:30px; height:30px; border-radius:50%;
+  font:400 20px/1 var(--font-ui); background:#182838; color:white; border:1px solid #fff;
+  box-shadow:0 2px 9px #09141f5e;
+}
+.wildlife-marker::after { content:""; width:1px; height:16px; background:white; box-shadow:0 0 2px #14243e; }
+.wildlife-marker::before { content:""; position:absolute; inset:80% 0 -12px; }
+.wildlife-marker[aria-expanded=true] span, .wildlife-marker:focus-visible span { background:#e2f1fc; color:#12263a; }
+@media (hover:hover) { .wildlife-marker:hover span {background:white;color:#12263a;} }
+.wildlife-field figcaption { margin:11px 0 0; color:#b1c4db; font-size:13px; line-height:1.55; }
+#nest-detail { scroll-margin-bottom:calc(76px + env(safe-area-inset-bottom)); }
+.nest-panel, .wildlife-booking { display:grid; align-items:center; gap:clamp(18px,4vw,68px); }
+.nest-panel { grid-template-columns:min(27%,220px) 1fr; margin-top:24px; }
+.nest-panel p { max-width:44ch; }
+.wildlife-booking { margin:clamp(54px,6vw,92px) 0; grid-template-columns:1fr min(43%,310px); }
+.wildlife-booking > .urban-guide { max-width:40ch; }
+
+.wildlife-document summary { cursor:pointer; width:fit-content; padding:14px 0; font-size:16px; }
+.wildlife-document .wildlife-pdf:not(.is-expanded) .wildlife-pdf-window { aspect-ratio:5400.75/3500.25; height:auto; max-height:68svh; }
+@media (prefers-reduced-motion:no-preference) {
+  .nest-panel { animation:nest-in 190ms ease-out; }
+  .wildlife-marker span { transition:background .16s,color .16s; }
+  @keyframes nest-in { from { opacity:.3; transform:translateY(4px); } }
+}
+@media (max-width:900px) {
+  .wildlife-booking { grid-template-columns:minmax(0,1fr); }
+  .wildlife-booking > .urban-guide { max-width:55ch; }
+}
+@media (max-width:520px) {
+  .wildlife-street { width:145%; margin-left:-45%; }
+  .nest-panel { grid-template-columns:36% 1fr; gap:15px; }
+  .nest-panel h2 { font-size:20px; }
+  .nest-panel p { font-size:14px; margin-top:8px; line-height:1.5; }
+}
+.is-wildlife .back-to-scene:focus-visible {
+  outline:none;
+  color:#e5efff;
+  text-decoration:underline;
+  text-decoration-thickness:2px;
+  text-underline-offset:5px;
+}
+@media (forced-colors:active) {
+  .is-wildlife .back-to-scene:focus-visible { outline:2px solid Highlight; outline-offset:1px; }
+}
+
+/* Single scrolling case study. Keep page references beside the material they document. */
+.wildlife-story { --chapter-gap:clamp(52px,6vw,90px); }
+.wildlife-shortcuts { display:flex; flex-wrap:wrap; gap:0 24px; margin-top:7px; }
+.wildlife-shortcuts button { min-height:42px; padding:0; font:500 14px/1.45 var(--font-ui); color:#c3ddff; }
+.wildlife-shortcuts button:hover { color:white; text-decoration:underline; text-underline-offset:4px; }
+#wildlife-nests, #wildlife-app { scroll-margin-top:22px; }
+.wildlife-story :is(section,figure)[tabindex="-1"]:focus { outline:none; }
+.wildlife-chapter,.wildlife-other,.wildlife-document { margin-top:var(--chapter-gap); }
+.wildlife-source {
+  display:flex; align-items:baseline; gap:14px; margin-bottom:12px; color:#bcd6f7;
+  font-size:12px; font-weight:500; letter-spacing:.08em; text-transform:uppercase;
+}
+.wildlife-source span { letter-spacing:0; text-transform:none; color:#93abc7; font-weight:400; }
+.wildlife-story :is(.wildlife-chapter,.wildlife-other,.wildlife-practice) img {
+  display:block; width:100%; height:auto;
+}
+.wildlife-story :is(.wildlife-chapter,.wildlife-practice) figure { margin:0; }
+.wildlife-story figcaption { margin:9px 0 0; color:#afc2db; font-size:13px; line-height:1.5; }
+.wildlife-map {
+  display:grid; grid-template-columns:1.05fr 1fr; align-items:start;
+  gap:clamp(24px,3.4vw,52px); margin-top:clamp(25px,3vw,48px);
+}
+.wildlife-species {
+  display:flex; flex-wrap:wrap; padding:0; margin:28px 0 32px;
+  list-style:none; justify-content:center; row-gap:22px;
+}
+.wildlife-species li { width:20%; text-align:center; font-size:15px; line-height:1.45; padding:0 3px; }
+.wildlife-species li img {
+  aspect-ratio:1; max-width:105px; margin:0 auto 7px;
+  filter:url(#wildlife-ink);
+}
+.wildlife-species small { display:block; margin-top:4px; font-size:13px; color:#9db7d3; }
+.wildlife-story .wildlife-chapter .wildlife-bracket { margin:24px 0 0; max-width:620px; }
+.wildlife-pair, .wildlife-media-pair { display:grid; grid-template-columns:1fr 1fr; gap:clamp(18px,2.2vw,36px); }
+.wildlife-other img { aspect-ratio:2.3; object-fit:cover; }
+.wildlife-story h3 { margin:18px 0 0; font-size:clamp(20px,1.8vw,28px); line-height:1.22; letter-spacing:-.025em; font-weight:450; text-wrap:balance; }
+.wildlife-other p { margin-top:9px; }
+.wildlife-media-pair { grid-template-columns:1.444fr 1fr; max-width:760px; margin:22px 0 32px; }
+.wildlife-builds { grid-template-columns:1fr 1.26fr; max-width:515px; margin-top:22px; }
+@media (max-width:1000px) {
+  .wildlife-map { grid-template-columns:1fr; }
+  .wildlife-map figure { max-width:520px; }
+  .wildlife-species li { width:33.33%; }
+  .wildlife-species li img { max-width:84px; }
+}
+@media (max-width:600px) {
+  .wildlife-other { grid-template-columns:1fr; gap:34px; }
+  .wildlife-species li { font-size:14px; }
+  .wildlife-species small { font-size:12px; }
+  .wildlife-media-pair, .wildlife-builds { gap:12px; }
+}
+@media (max-width:1000px) {
+  .wildlife-map { gap:0; }
+  .wildlife-map > div { display:contents; }
+  .wildlife-map > figure { grid-row:3; padding-top:18px; }
+}
