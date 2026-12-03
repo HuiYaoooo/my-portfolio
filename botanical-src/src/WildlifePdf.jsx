@@ -57,6 +57,12 @@ function renderFrame(document, number, pixelWidth) {
   }};
 }
 
+// Load only the sheet being inspected, using the same lossless PDFs and worker as the reader.
+export async function renderBoard(src, number, width) {
+  const engine = await prepareEngine();
+  return renderFrame({...engine, pageUrls:pdfPages[src].pages}, number, width);
+}
+
 function PdfSheet({frame, title, phase = '', onAnimationEnd}) {
   const {t} = useLanguage();
   const holder = useRef(null);
@@ -69,7 +75,7 @@ function PdfSheet({frame, title, phase = '', onAnimationEnd}) {
     onAnimationEnd={onAnimationEnd} />;
 }
 
-export function InlinePdf({src,cover,title,direction='horizontal',presentation='pages',initialOpen=false}) {
+export function InlinePdf({src,cover,title,originalApp,direction='horizontal',presentation='pages',initialOpen=false}) {
   const {t}=useLanguage();
   const vertical=direction==='vertical',poster=presentation==='poster';
   const [opened,setOpened]=useState(poster||initialOpen),[pdf,setPdf]=useState(null),[page,setPage]=useState(1);
@@ -181,6 +187,7 @@ export function InlinePdf({src,cover,title,direction='horizontal',presentation='
     <div className="wildlife-pdf-actions">
       {opened&&<button type="button" onClick={()=>setExpanded(!expanded)} data-expand-portfolio aria-label={expanded?t('Return to side-by-side layout','返回并排布局'):t('Expand portfolio','展开作品集')}>{expanded?t('MINIMIZE −','收起 −'):t('EXPAND +','展开 +')}</button>}
       <a href={src} target="_blank" rel="noreferrer">{t('ORIGINAL PDF','原始 PDF')} <ExternalArrow /></a>
+      {originalApp&&<a className="original-app-link" href={originalApp} target="_blank" rel="noreferrer">{t('ORIGINAL APP','原版 App')} <ExternalArrow /></a>}
     </div>
     {!opened?<button className="wildlife-pdf-cover" type="button" aria-label={t(`Read ${title} PDF`,`阅读 ${title} PDF`)} onPointerEnter={()=>prepareEngine().catch(()=>{})} onFocus={()=>prepareEngine().catch(()=>{})} onClick={()=>setOpened(true)}><img src={cover} alt={t(`${title} portfolio cover`,`${title} 作品集封面`)} draggable="false" /><span>{t('OPEN PORTFOLIO','打开作品集')} <b>+</b></span></button>:<>
       <div className="wildlife-pdf-window">

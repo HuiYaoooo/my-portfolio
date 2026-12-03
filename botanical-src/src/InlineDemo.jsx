@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import './inline-demo.css';
 import { useLanguage } from './i18n.jsx';
 import { ExternalArrow } from './ExternalArrow.jsx';
+import { connectMealPreview } from './hihi-demo-bridge.js';
 
 const IPHONE = { width: 511, height: 968 };
 
@@ -33,11 +34,15 @@ function localDemoSource(src, kind) {
   } catch { return defaultPath; }
 }
 
-export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi' }) {
+export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi', phase, phaseRevision, onPhaseChange, writeEntry=false, onDismiss }) {
   const {t}=useLanguage();
   const container = useRef(null);
   const iframe = useRef(null);
   const frameCleanup = useRef(() => {});
+  const mealPreview = useRef(null);
+  const guided = kind === 'hihi' && Boolean(phase);
+  const mealProps = useRef(null);
+  mealProps.current = { phase, phaseRevision, onPhaseChange };
   const [width, setWidth] = useState(0);
   const [device, setDevice] = useState(IPHONE);
   const [version, setVersion] = useState(0);
@@ -50,6 +55,10 @@ export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi' }) {
   const setStatus = next => {
     if (currentFrameKey.current === frameKey) setLoadState({ key: frameKey, status: next });
   };
+
+  useEffect(() => {
+    if (guided) mealPreview.current?.go(phase, phaseRevision);
+  }, [guided, phase, phaseRevision]);
 
   useEffect(() => {
     const element = container.current;
@@ -79,6 +88,25 @@ export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi' }) {
     doc.head.appendChild(style);
     let stopWatching = () => {};
     let timeout;
+    let stopEntry;
+    if (kind === 'mood' && writeEntry) {
+      const escape = event => {
+        if (event.key==='Escape'&&!event.defaultPrevented)onDismiss?.();
+      };
+      doc.addEventListener('keydown',escape);
+      const observer=new MutationObserver(openComposer);
+      function openComposer(){
+        const button=doc.querySelector('.flow-screen[data-flow-current="true"] .checkin-hero__copy button');
+        if(button){observer.disconnect();button.click();}
+      }
+      observer.observe(doc.body,{childList:true,subtree:true});
+      openComposer();
+      stopEntry=()=>{observer.disconnect();doc.removeEventListener('keydown',escape);};
+    }
+    if (guided) {
+      mealPreview.current = connectMealPreview(doc,
+        next => mealProps.current.onPhaseChange?.(next), () => setStatus('unavailable'));
+    }
 
     const fitPhone = () => {
       const phone = doc.querySelector('.phone-device, [data-testid="phone-frame"]');
@@ -89,6 +117,7 @@ export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi' }) {
       doc.documentElement.style.setProperty('--portfolio-device-width', `${nativeWidth}px`);
       doc.documentElement.style.setProperty('--portfolio-device-height', `${nativeHeight}px`);
       setDevice(previous => previous.width === next.width && previous.height === next.height ? previous : next);
+      mealPreview.current?.go(mealProps.current.phase, mealProps.current.phaseRevision);
       setStatus('ready');
       return true;
     };
@@ -101,7 +130,13 @@ export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi' }) {
       stopWatching = () => observer.disconnect();
       timeout = setTimeout(() => { observer.disconnect(); setStatus('unavailable'); }, 12000);
     }
-    frameCleanup.current = () => { clearTimeout(timeout); stopWatching(); };
+    frameCleanup.current = () => {
+      clearTimeout(timeout);
+      stopWatching();
+      stopEntry?.();
+      mealPreview.current?.dispose();
+      mealPreview.current = null;
+    };
   }
 
   const scale = width ? width / device.width : 1;
@@ -118,6 +153,6 @@ export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi' }) {
       {status === 'loading' && <p className="inline-demo-status" role="status">{t('Loading demo…','正在载入演示…')}</p>}
       {unavailable && <div className="inline-demo-status" role="status"><p>{t('Open the demo to continue.','打开完整演示以继续体验')}</p><a href={source} target="_blank" rel="noreferrer">{t('OPEN DEMO','打开演示')} <ExternalArrow /></a><button type="button" onClick={retry}>{t('TRY AGAIN','重试')}</button></div>}
     </div>
-    <div className="inline-demo-tools"><button type="button" onClick={retry} aria-label={t(`Reset ${title}`,`重置 ${title}`)}>{t('RESET','重置')}</button><a href={source} target="_blank" rel="noreferrer">{t('OPEN DEMO','打开演示')} <ExternalArrow /></a></div>
+    {!guided && <div className="inline-demo-tools"><button type="button" onClick={retry} aria-label={t(`Reset ${title}`,`重置 ${title}`)}>{t('RESET','重置')}</button><a href={source} target="_blank" rel="noreferrer">{t('OPEN DEMO','打开演示')} <ExternalArrow /></a></div>}
   </section>;
 }

@@ -1,0 +1,127 @@
+.floodplain-story {
+  --fp-accent:#99dfd0;
+  color:#d9e5f5;
+  font-family:var(--font-ui);
+  overflow-wrap:break-word;
+}
+.floodplain-story :is(h1,h2,h3) {
+  margin:0;
+  font-weight:400;
+  line-height:1.14;
+  letter-spacing:-.035em;
+  text-wrap:balance;
+}
+.floodplain-story h1 {font-size:clamp(32px,3.45vw,60px);}
+.floodplain-story h2 {font-size:clamp(23px,2.3vw,38px);}
+.floodplain-story h3 {font-size:clamp(19px,1.68vw,26px);}
+.floodplain-story :is(p,li) {
+  margin:12px 0 0;
+  max-width:70ch;
+  font-size:clamp(15px,1.18vw,19px);
+  line-height:1.64;
+  color:#bbccdf;
+}
+.fp-intro,.fp-pair,.fp-scenarios,.fp-zones {display:grid; gap:clamp(22px,3.4vw,62px);}
+.fp-intro,.fp-zones {grid-template-columns:minmax(0,.78fr) minmax(0,1fr); align-items:center;}
+.fp-scenarios {grid-template-columns:minmax(0,1fr) minmax(0,.78fr); align-items:center;}
+.fp-maps {grid-row:1; display:grid; grid-template-columns:1fr 1fr; gap:clamp(8px,1vw,18px);}
+.fp-maps figcaption {margin-top:8px;}
+.fp-intro strong {color:#ebf3ff; font-weight:600;}
+.fp-intro p {margin-top:22px;}
+.fp-byline,.fp-drawing figcaption {font-size:clamp(13px,1vw,15px); color:#aabed3;}
+.fp-place {margin-bottom:12px; color:var(--fp-accent); font-size:13px; letter-spacing:.07em; text-transform:uppercase;}
+.fp-byline {margin-top:12px;}
+.fp-scenarios,.fp-zones,.fp-water,.fp-loop,.fp-archive {margin-top:clamp(56px,6.4vw,100px);}
+.fp-drawing {margin:0; min-width:0;}
+.fp-surface {position:relative;}
+.fp-image {display:block; width:100%; padding:0; cursor:zoom-in;}
+.fp-drawing img {display:block; width:100%; height:auto;}
+.fp-drawing figcaption,.fp-view-actions {
+  display:flex; align-items:center; gap:12px; line-height:1.4;
+}
+.fp-drawing figcaption span,.fp-view-actions span {margin-right:auto;}
+.fp-drawing figcaption button,.fp-view-actions button,.fp-archive > a {
+  font:inherit; padding:0; min-height:44px; color:var(--fp-accent); white-space:nowrap;
+  text-decoration:underline; text-underline-offset:4px;
+}
+.fp-water .fp-drawing,.fp-pair {margin-top:clamp(18px,2vw,32px);}
+.fp-highlight {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+}
+.fp-highlight path {
+  fill-opacity:.16; stroke:#167b78; stroke-width:3.5;
+  stroke-linejoin:round; stroke-linecap:round;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .fp-highlight path { stroke-dasharray:1; animation:fp-trace .76s ease-out; }
+  @keyframes fp-trace { from {stroke-dashoffset:1; fill-opacity:0;} }
+}
+.fp-marker {
+  position:absolute; width:44px; height:44px; transform:translate(-50%,-50%);
+  padding:0; display:grid; place-items:center; border-radius:50%;
+}
+.fp-marker span {
+  display:grid; place-items:center; width:30px; height:30px;
+  border:1px solid white; border-radius:50%; color:white; background:#0c343b;
+  box-shadow:0 3px 9px #17253d65; font:500 14px/1 var(--font-ui);
+}
+.fp-marker[aria-pressed=true] span,.fp-marker:focus-visible span {
+  background:#c4fff2; color:#102f34; border-color:#15424a;
+  box-shadow:0 0 0 3px #fff8, 0 3px 10px #17253d80;
+}
+@media (hover:hover){.fp-marker:hover span {background:white;color:#0c343b;}}
+.fp-site-note {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr);
+  align-items:baseline; gap:10px 24px; margin-top:14px;
+  scroll-margin-bottom:calc(85px + env(safe-area-inset-bottom));
+}
+.fp-site-note h3 {color:var(--fp-accent);}
+.fp-site-note p {margin:0;}
+.fp-pair {grid-template-columns:minmax(0,1.06fr) minmax(0,.67fr);}
+.fp-pair h3 {margin-top:12px;}
+.fp-archive summary {cursor:pointer; padding:13px 0; font-size:clamp(17px,1.35vw,22px);}
+.fp-archive summary::marker {color:var(--fp-accent);}
+.fp-archive h3 {margin-top:32px; max-width:42ch;}
+.fp-archive details[open] {margin-bottom:38px;}
+.fp-archive ul {padding-left:1.3em;}
+.fp-archive > a {display:inline-flex; gap:6px; align-items:center; font-size:14px;}
+.fp-view {
+  color:#d9e5f5; background:#07101c; border:none; border-radius:8px;
+  width:94vw; max-width:none; padding:0; overscroll-behavior:contain;
+}
+.fp-view::backdrop {background:rgb(3 8 17 / 86%);}
+.fp-view-actions {padding:5px clamp(14px,2vw,36px); font-size:15px;}
+.fp-scroll {overflow:auto; height:76dvh; overscroll-behavior:contain;}
+.fp-scroll img {display:block; margin:auto; cursor:zoom-out; max-width:none;}
+.fp-scroll[data-full=false] {display:grid; place-items:center;}
+.fp-scroll[data-full=false] img {width:auto; height:auto; max-height:76dvh; max-width:94vw; cursor:zoom-in;}
+@media (max-width:860px) {
+  .fp-intro,.fp-pair,.fp-site-note,.fp-scenarios,.fp-zones {grid-template-columns:minmax(0,1fr);}
+  .fp-maps {grid-row:auto;}
+  .fp-intro p {margin-top:14px;}
+  .fp-pair {gap:42px;}
+  .fp-pair > div:last-child .fp-drawing {max-width:430px;}
+  .fp-marker span {width:25px; height:25px; font-size:13px;}
+  .fp-view-actions {font-size:13px;}
+}
+.fp-links {display:flex;align-items:center;gap:clamp(12px,2vw,32px);margin:14px 0 24px;font-size:15px;color:var(--fp-accent)}
+.fp-links button{padding:0;min-height:44px}
+.fp-links a{margin-left:auto;display:flex;align-items:center;gap:5px}
+.fp-links small{color:#a8bbd5;margin-left:3px}
+.fp-board{scroll-margin-top:32px}
+.fp-board + .fp-board{margin-top:clamp(32px,5vw,68px)}
+.fp-board h2{font-size:clamp(17px,1.65vw,25px);margin:0 40px 14px 0;letter-spacing:-.015em;line-height:1.32}
+.fp-board h2 small{color:var(--fp-accent);margin-right:7px}
+.fp-drawing{position:relative}
+.fp-enlarge{position:absolute;right:0;bottom:100%;height:44px;width:44px;display:grid;place-items:center;color:var(--fp-accent)}
+.fp-water{margin-top:15px}
+.fp-water summary{color:var(--fp-accent);cursor:pointer}
+.fp-water>p{padding-right:44px}
+.fp-view-actions span{font-size:14px}
+.fp-scroll .fp-zoomed{position:relative;aspect-ratio:var(--ratio);width:max(2500px,130vw);cursor:grab;user-select:none}
+.fp-scroll .fp-zoomed:active{cursor:grabbing}
+.fp-scroll[data-full=false] .fp-zoomed{width:min(93vw, 75dvh * var(--ratio));cursor:zoom-in}
+.fp-scroll .fp-zoomed :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fp-scroll[data-full=false] .fp-zoomed img{width:100%;height:100%}
+.observatory:has(.fp-view[open]){overflow:hidden}
+@media(max-width:830px){.fp-links{font-size:13px;gap:10px;flex-wrap:wrap}.fp-links small{display:block;margin:0}}

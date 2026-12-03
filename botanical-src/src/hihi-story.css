@@ -1,0 +1,99 @@
+.observatory.is-hihi .project-index.is-leaving {visibility:hidden;animation:none}
+.observatory.is-hihi .back-to-scene {margin-bottom:8px;font-size:11px}
+.hihi-story {--apricot:#ffc998;--paper:#faf3ec;color:#bdcbdd;line-height:1.55}
+.hihi-story :is(p,h1,h2,h3,figure) {margin:0}
+.hihi-story :is(h1,h2,h3) {font-weight:450;letter-spacing:-.037em;color:var(--paper);line-height:1.17;text-wrap:balance}
+.hh-meal {display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:center;gap:clamp(15px,3.4vw,65px)}
+.hh-label {font-size:12px;letter-spacing:.05em;color:var(--apricot)}
+.hh-wordmark {display:flex;align-items:flex-end;gap:.24em;font-size:clamp(60px,min(7.7vw,13svh),124px);margin:.15em 0}
+.hh-wordmark h1 {font-size:1em;letter-spacing:-.07em;line-height:.94;font-weight:500}
+.hh-mascot {position:relative;width:1.17em;height:.87em;isolation:isolate}
+.hh-mascot img {position:absolute;width:173%;max-width:none;top:-19%;left:-32%;opacity:0;transition:opacity .32s ease;pointer-events:none}
+.hh-mascot img.visible {opacity:1}
+.hihi-story .hh-lead {color:#f1e5d8;font-size:clamp(18px,1.8vw,28px);line-height:1.4;letter-spacing:-.025em}
+.hihi-story .hh-role {margin-top:6px;font-size:14px;color:#a1b5cf}
+.hh-phases {display:flex;position:relative;border-bottom:1px solid #d4c0ba36;max-width:440px;margin:clamp(22px,5svh,55px) 0 21px;scroll-margin-top:8px}
+.hh-phases::after {content:"";position:absolute;left:0;bottom:-1px;width:calc(100% / 3);height:2px;background:var(--apricot);transform:translateX(calc(var(--stage) * 100%));transition:transform .32s cubic-bezier(.22,.67,.24,1)}
+.hh-phases button {width:33.33333%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;font-size:16px;padding:0 3px}
+.hh-phases button[aria-pressed=true],.hh-phases button:hover {color:var(--apricot)}
+.hh-description {min-height:8em;max-width:46ch;font-size:clamp(15px,1.2vw,18px)}
+.hh-description h2 {font-size:clamp(20px,1.9vw,31px);margin-bottom:9px}
+.hh-description p,.hh-notes p {line-height:1.62;text-wrap:pretty}
+.hh-privacy {display:block;color:#94aac4;font-size:12px;margin-top:12px}
+.hh-experience {width:min(100%,400px,max(254px,calc((100svh - 200px) * .528)));justify-self:center}
+.hh-device {position:relative;aspect-ratio:511/968}
+.hh-device .inline-demo {max-width:none}
+.hh-tools {display:flex;align-items:center;justify-content:center;gap:16px;min-height:34px;font-size:12px;color:#adbed4}
+.hh-tools :is(a,button) {padding:0;display:inline-flex;align-items:center;gap:5px;min-height:34px}
+.hh-tools :is(a,button):hover,.hh-archive a:hover {color:var(--apricot)}
+.hh-tools .hh-exit,.hh-activate {display:none}
+.hh-notes {margin:clamp(56px,11vh,128px) 0}
+.hh-notes h2 {font-size:clamp(26px,2.5vw,43px);margin:12px 0 18px}
+.hh-notes h3 {font-size:clamp(21px,2vw,32px);margin:38px 0 14px}
+.hh-notes p {font-size:clamp(16px,1.3vw,19px);max-width:66ch}
+.hh-notes p+p {margin-top:16px}
+.hh-notes figure {margin:24px 0 0}
+.hh-notes figure img {width:100%;height:auto;display:block;border-radius:12px}
+.hh-research {display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr);align-items:center;gap:clamp(26px,4vw,80px);margin-bottom:clamp(52px,8vw,104px)}
+.hh-research figure {margin:0}
+.hh-research figcaption {color:#91a6c0;font-size:13px;margin-top:10px}
+.hh-award {color:var(--apricot)}
+.hh-archive summary {display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;color:var(--paper);font-size:22px}
+.hh-archive summary::-webkit-details-marker {display:none}
+.hh-archive summary small,.hh-archive>a {font-size:13px;color:#adc1d7}
+.hh-archive summary::after {content:'+';color:var(--apricot)}
+.hh-archive details[open] summary::after {content:'−'}
+.hh-archive details[open] summary {margin-bottom:28px}
+
+.hh-originals {display:flex;align-items:center;gap:22px;margin-top:8px;color:#adc1d7;font-size:14px}
+.hh-originals a {display:inline-flex;gap:5px;align-items:center;min-height:44px;white-space:nowrap}
+.wildlife-pdf .wildlife-pdf-actions:has(.original-app-link) {font-size:clamp(10px,3vw,13px);gap:clamp(10px,3vw,22px);letter-spacing:0}
+.wildlife-pdf .wildlife-pdf-actions:has(.original-app-link) :is(a,button){min-height:44px}
+
+.hh-archive .wildlife-pdf:not(.is-expanded) {max-width:100%}
+.is-hihi:has(.hh-archive details[open]) .scene-host {opacity:.3}
+@media(min-width:701px) and (max-width:990px) {
+ .hh-phases button {font-size:14px;gap:3px}
+ .hh-meal {gap:10px}
+ .hh-description {min-height:10em}
+}
+@media(max-width:700px) {
+ .hh-meal,.hh-research {grid-template-columns:1fr;gap:14px}
+ .hh-wordmark {margin:.14em 0;font-size:65px}
+ .hh-phases {margin:18px 0 15px;max-width:none}
+ .hh-description {min-height:auto}
+ .hh-experience {width:min(100%,380px,max(260px,calc((100svh - 255px) * .528)))}
+ .hh-research figure {order:2;width:min(90%,320px);margin:12px auto 0}
+ .hh-archive summary {font-size:19px}
+}
+@media(max-width:700px),(pointer:coarse){
+ .hh-tools {gap:10px;flex-wrap:wrap}
+ .hh-tools :is(a,button) {min-height:44px}
+ .hh-tools .hh-exit {display:inline-flex;color:var(--apricot)}
+ .hh-activate {display:grid;position:absolute;inset:0;place-items:center;z-index:1;width:100%;touch-action:pan-y pinch-zoom}
+ .hh-activate span {border-radius:22px;background:#142034ed;color:var(--paper);padding:11px 19px;box-shadow:0 4px 24px #10101c35;font-size:14px}
+ .hh-device:has(.inline-demo:not([data-ready=true])) .hh-activate {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .hh-description>div {animation:hh-fade .26s ease-out}
+ @keyframes hh-fade {from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce) {
+ .hh-phases::after,.hh-mascot img {transition:none}
+}
+.hh-read {display:inline-block;padding:12px 0 0;font-size:14px;color:var(--apricot)}
+.hh-notes {scroll-margin-top:34px}
+.hh-notes:focus {outline:none}
+@media(max-width:700px) {
+ .observatory.is-hihi.is-project-reader {--reader-opening:max(calc(env(safe-area-inset-top) + 120px),15svh)}
+ .observatory.is-hihi .content-view--workspace .back-to-scene {margin-bottom:0}
+ .hh-phases {margin-top:10px}
+ .hh-wordmark {font-size:56px}
+ .hh-read {display:none}
+}
+@media(max-width:700px),(pointer:coarse) {
+ .hh-activate {align-items:start;padding:0}
+ .hh-activate span {padding:2px 10px;background:#182438;color:var(--apricot);font-size:13px}
+ .hh-experience {scroll-margin-bottom:58px}
+ .hh-device:has(iframe:focus) .hh-activate {visibility:hidden}
+}
