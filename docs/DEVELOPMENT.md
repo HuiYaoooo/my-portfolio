@@ -1,4 +1,4 @@
-> 本文记录旧版网站的开发方式。当前版本请看[作品集技术介绍](../README.zh-CN.md)和[构建与发布说明](../botanical-src/README.md)。
+> 本文记录旧版网站的开发方式。当前版本请看[作品集技术介绍](i18n/README.zh-CN.md)和[构建与发布说明](../botanical-src/README.md)。
 
 # 项目开发与部署说明
 
