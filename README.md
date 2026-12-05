@@ -76,3 +76,13 @@ The sky and foreground update at different rates. On phones, the sky renders at 
 - **Design references** — [Rogier de Boevé’s portfolio case study](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/) inspired the transition between the index and the 3D scene. [This photography reference](https://www.pinterest.com/pin/865817097136564398/) inspired the spatial arrangement of the images.
 
 [Local development and build](botanical-src/README.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Contact](https://yaohui.me/#contact)
+
+## Copyright notice for portfolio works
+
+**© 2026 Hui Yao (惠尧) · All rights reserved**
+
+This notice covers the photographs, illustrations, design drawings and project PDFs in this repository and on yaohui.me for which I hold the copyright. You’re welcome to share links to the project pages.
+
+Unless the law or the platform’s terms allow the use, please obtain my written permission before reposting, adapting, republishing or commercially using these works. Giving credit does not replace permission. Rights to collaborative works and third-party materials belong to their respective rights holders.
+
+[Contact me to request permission](https://yaohui.me/#contact)

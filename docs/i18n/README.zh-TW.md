@@ -76,3 +76,13 @@
 - **設計參考**　目錄與 3D 場景之間的切換靈感來自 [Rogier de Boevé 的作品集案例](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/)。照片在空間中的排列方式則參考了[這份攝影集](https://www.pinterest.com/pin/865817097136564398/)。
 
 [在本機執行與建置](../../botanical-src/README.md) · [第三方聲明](../../THIRD_PARTY_NOTICES.md) · [聯絡我](https://yaohui.me/#contact)
+
+## 作品著作權聲明
+
+**© 2026 惠尧（Hui Yao）· 保留所有權利**
+
+本聲明適用於本儲存庫及 yaohui.me 中由我享有著作權的攝影、插畫、設計圖及作品 PDF。歡迎分享作品頁面的連結。
+
+除法律或平台條款允許的使用外，如需轉載、改作、重新發布這些作品或作商業用途，請事先取得我的書面許可。署名不能代替授權。合作作品及第三方素材的權利歸各權利人所有。
+
+[聯絡我申請授權](https://yaohui.me/#contact)

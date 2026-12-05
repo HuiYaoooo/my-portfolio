@@ -76,3 +76,13 @@ El cielo estrellado y el primer plano se actualizan a distintas frecuencias. En 
 - **Referencias de diseño**　El [estudio de caso sobre el portafolio de Rogier de Boevé](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/) inspiró la transición entre el índice y la escena 3D. Esta [referencia para la galería](https://www.pinterest.com/pin/865817097136564398/) inspiró la distribución de las fotografías en el espacio.
 
 [Ejecución y compilación en local](../../botanical-src/README.md) · [Avisos de terceros](../../THIRD_PARTY_NOTICES.md) · [Contacto](https://yaohui.me/#contact)
+
+## Derechos de autor de las obras
+
+**© 2026 Hui Yao (惠尧) · Todos los derechos reservados**
+
+Este aviso se aplica a las fotografías, ilustraciones, planos de diseño y archivos PDF de proyectos publicados en este repositorio y en yaohui.me cuyos derechos de autor me pertenecen. Puedes compartir los enlaces a las páginas de los proyectos.
+
+Salvo en los casos permitidos por la ley o por las condiciones de la plataforma, solicita mi autorización previa por escrito para reproducir, adaptar, volver a publicar o utilizar estas obras con fines comerciales. Mencionar la autoría no sustituye la autorización. Los derechos sobre las obras en colaboración y los materiales de terceros pertenecen a sus respectivos titulares.
+
+[Contacta conmigo para solicitar autorización](https://yaohui.me/#contact)

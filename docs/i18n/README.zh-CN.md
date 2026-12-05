@@ -76,3 +76,13 @@
 - **设计参考**　[Rogier de Boevé 的作品集案例](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/) 启发了目录与三维场景之间的切换。[摄影集参考](https://www.pinterest.com/pin/865817097136564398/) 启发了照片在空间中的排布。
 
 [本地运行与构建](../../botanical-src/README.md) · [第三方声明](../../THIRD_PARTY_NOTICES.md) · [联系我](https://yaohui.me/#contact)
+
+## 作品版权声明
+
+**© 2026 惠尧（Hui Yao）· 保留所有权利**
+
+本声明适用于本仓库及 yaohui.me 中由我享有版权的摄影、插画、设计图纸和作品 PDF。欢迎分享作品页面的链接。
+
+除法律或平台条款允许的使用外，转载、改编、再发布或商业使用这些作品，请事先取得我的书面许可。署名不能代替授权。合作作品及第三方素材的权利归相应权利人所有。
+
+[联系我申请授权](https://yaohui.me/#contact)
