@@ -1,64 +1,56 @@
-# 👋 Hi, I'm Hui Yao / 惠尧
+# Hui Yao · Interactive portfolio
 
-> **Creative AI Product Builder** · Agent 交互 · 模型评测 · 数据分析<br />
-> 把用户洞察转化为可体验、可验证的 AI 产品。
+[English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português](README.pt.md)
 
-[个人作品集](https://yaohui.me/) · [GitHub](https://github.com/HuiYaoooo) · [LinkedIn](https://www.linkedin.com/in/yao-hui-4b690834b/) · [Email](mailto:huiyao0607@sjtu.edu.cn)
+[![Website](https://img.shields.io/badge/Live-yaohui.me-284b73)](https://yaohui.me/) [![React](https://img.shields.io/badge/React-19-237694)](https://react.dev/) [![Three.js](https://img.shields.io/badge/Three.js-WebGL-534c8b)](https://threejs.org/) [![Vite](https://img.shields.io/badge/Vite-6-604eb2)](https://vite.dev/)
 
-## 🧑‍💻 About Me
+I’m Hui Yao (惠尧). I design AI products, build interactive prototypes and study environmental systems. On [yaohui.me](https://yaohui.me/), a flowering vine doubles as an index to seven projects. Choose a label on the vine or a title in the list to open a project.
 
-Click [here](https://yaohui.me/) to learn more about me.
+[![A blue morning glory in front of a spiral galaxy, with the project index on the right](docs/images/portfolio-home.jpg)](https://yaohui.me/)
 
-## 🛠 Skills
+## Explore the work
 
-**产品方向**：Agent 交互策略、对话体验设计、模型评测、知识生产与质量评测流程。<br />
-**研究与分析**：数据分析、数据建模、可视化，以及通过实验与数据验证产品策略。
+| Project | What to try |
+| --- | --- |
+| [01 Urban Wildlife](https://yaohui.me/#project-wildlife) | Follow the Beijing habitat study, then pan the map and try booking a nest-box installation. |
+| [02 HiHi Companion](https://yaohui.me/#project-hihi) | Move from choosing company to chatting over dinner and reflecting afterwards. I built the demo independently as a core team member. Our project placed first in the Food Sustainability track. |
+| [03 Emotional Journal](https://yaohui.me/#project-mood) | [Write an entry](https://yaohui.me/?app=journal) and watch its contour change with mood and intensity. Personal entries stay in the current browser. |
+| [04 A Circular Floodplain](https://yaohui.me/#project-philippines) | Zoom into 13 research and design boards from San Simon, Philippines. I led the project team. |
+| [05 BabyLM](https://yaohui.me/#project-babylm) | Read the poster and compare results for low-resource language learning. |
+| [06 Plastic Waste Explorer](https://yaohui.me/#project-research) | Change the country and year to trace trade flows, or open the [full research platform](https://plasticwastedata.org/). |
+| [07 Photography](https://yaohui.me/#photography) | Explore 43 photographs grouped by their locations in Europe. Click outside an enlarged image to return. |
 
-**项目实践工具**
+## How the site works
 
-![Python](https://img.shields.io/badge/Python-20252B?style=flat-square&logo=python&logoColor=3776AB)
-![JavaScript](https://img.shields.io/badge/JavaScript-20252B?style=flat-square&logo=javascript&logoColor=F7DF1E)
-![HTML](https://img.shields.io/badge/HTML-20252B?style=flat-square&logo=html5&logoColor=E34F26)
-![CSS](https://img.shields.io/badge/CSS-20252B?style=flat-square&logo=css&logoColor=663399)
-![Git](https://img.shields.io/badge/Git-20252B?style=flat-square&logo=git&logoColor=F05032)
-![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-20252B?style=flat-square&logo=github&logoColor=white)
+- **Interface.** [React](botanical-src/src/App.jsx) handles English and Simplified Chinese text, navigation via URL hashes and project views. The [reading layer](botanical-src/src/ReadingTransition.jsx) changes while the Three.js scene stays mounted. The camera shifts to leave room for the article. Click the plant to return to the index.
+- **Documents and demos.** [PDF.js](https://mozilla.github.io/pdf.js/) renders individual pages on demand. HiHi embeds its original app in an iframe. The [journal](botanical-src/src/JournalApp.jsx) is a React component with browser-local storage. [Python scripts](botanical-src/scripts/) prepare PDF assets, and a [separate script](scripts/build_photography.py) prepares photographs.
+- **Build and hosting.** [Vite](botanical-src/vite.config.mjs) bundles the front end. GitHub Pages serves the built HTML and assets from the root of the `main` branch. The editable site lives in [botanical-src](botanical-src/).
 
-## 🚀 Featured Projects
+## Inside the 3D scene
 
-<table>
-  <tr>
-    <td width="210" align="center">
-      <a href="https://yaohui.me/hihi-demo/"><img src="assets/readme/hihi-home.png" alt="HiHi 陪伴系统首页：角色选择、进餐陪伴与陪伴日历" width="170" /></a>
-    </td>
-    <td>
-      <h3>HiHi · AI 驱动的情绪化饮食陪伴系统</h3>
-      <p>围绕独自进餐与情绪化饮食，探索 AI 萌宠陪伴、进餐互动与记忆日历，让一次用餐成为有回应的日常体验。</p>
-      <p><strong>我的工作：</strong>核心成员，独立搭建交互 Demo。<br /><strong>项目成果：</strong>食品可持续赛道 TOP1。</p>
-      <p><a href="https://yaohui.me/hihi-demo/">体验 Demo ↗</a> · <a href="https://github.com/HuiYaoooo/my-portfolio/tree/main/hihi-demo">查看代码</a> · <a href="assets/project_hihi_friends.pdf">项目资料</a></p>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://plasticwastedata.org/"><img src="assets/research-preview.jpg" alt="东南亚塑料废弃物研究平台的真实首页截图" width="210" /></a>
-    </td>
-    <td>
-      <h3>东南亚塑料废弃物研究平台</h3>
-      <p>面向 ASEAN-10，将 2014–2024 年废塑料双边贸易、2022 年来源与材料归因，以及物质流研究结果组织成可交互的研究平台。</p>
-      <p><strong>我的工作：</strong>独立研究、数据建模与可视化，将复杂数据转化为可探索的跨境路线与材料流动。</p>
-      <p><a href="https://plasticwastedata.org/">探索平台 ↗</a> · <a href="https://yaohui.me/#project-page-research">研究介绍</a></p>
-    </td>
-  </tr>
-</table>
+1. **Model.** [flower-model.js](botanical-src/src/flower-model.js) builds the morning glory in the browser. Curved tubes form the vines, custom meshes form the trumpet-shaped flowers and leaves, and a revolved profile forms the vase. The flowers have real depth and occlude one another. Project images stay in the articles.
+2. **Motion.** [scene.js](botanical-src/src/scene.js) casts a ray from the pointer to detect which flower to ripple. Drag to rotate the plant. Flow, Ripple and Porcelain cycle automatically. [Pollen, light ribbons, breathing petals and orbiting text](botanical-src/src/effects/) animate separately.
+3. **Depth of field.** [Layers of mist](botanical-src/src/spatial-stage.js) at different distances shift with the camera. A custom depth-aware bokeh pass keeps the petals sharp and softens distant light. Bloom and a faint floor reflection complete the scene.
+4. **Galaxy.** The [GLSL adapter](botanical-src/src/effects/galaxy-depth.js) renders a tilted spiral by sampling clouds along camera rays. It tints the outer nebula blue-violet and controls the bright core separately. It caches the sky between updates and reduces resolution on phones.
 
-## 📬 Contact
+## Run locally
 
-欢迎交流 AI 产品、研究合作与新的机会。
+From the repository root, with Node.js and npm installed:
 
-- **Portfolio**：[yaohui.me](https://yaohui.me/)
-- **LinkedIn**：[Hui Yao](https://www.linkedin.com/in/yao-hui-4b690834b/)
-- **Email**：[huiyao0607@sjtu.edu.cn](mailto:huiyao0607@sjtu.edu.cn) · [yaoohui2@gmail.com](mailto:yaoohui2@gmail.com)
-- **Photography**：[Fragments in Transit](https://yaohui.me/#photography)
+```sh
+cd botanical-src
+npm ci
+npm run dev
+```
 
----
+Keep the root assets and demos in place. Run `npm run build` and `npm run test:sites` to check the build. See the [build and release notes](botanical-src/README.md).
 
-关于这个作品集网站的本地运行、内容维护与发布，见 [开发与部署说明](docs/DEVELOPMENT.md)。
+## Credits and reuse
+
+- Galaxy shader — [Pegasus Galaxy by Frank Hugenroth](https://www.shadertoy.com/view/lty3Rt), adapted for Three.js by [Sebastián Vasquez / Cosmos Museum](https://github.com/CosmosMuseum/cosmos-museum-galaxy). [Demo](https://cosmos-museum-galaxy.vercel.app/) · [Source and adaptation notes](botanical-src/src/vendor/cosmos-museum/SOURCE.md).
+- Interaction inspiration — [Rogier de Boevé’s portfolio case study](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/) and [the photography layout reference](https://www.pinterest.com/pin/865817097136564398/).
+- Typography and marks — [Geist Sans](botanical-src/src/fonts/geist/SOURCE.md) and [Simple Icons](botanical-src/src/vendor/simple-icons/SOURCE.md). The earlier photo hover effect is credited in [third-party notices](THIRD_PARTY_NOTICES.md).
+
+There is no repository-wide open-source license. For reuse of original code, photographs or project boards, contact the relevant rights holders. Third-party components have their own terms. The precise license for the galaxy shader remains unverified.
+
+[About](https://yaohui.me/#experience) · [Contact](https://yaohui.me/#contact) · [LinkedIn](https://www.linkedin.com/in/yao-hui-4b690834b/) · [Email](mailto:huiyao0607@sjtu.edu.cn)
