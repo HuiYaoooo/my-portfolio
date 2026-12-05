@@ -1,56 +1,78 @@
-# 惠尧 · 交互作品集
+# Hui Yao 个人网站
 
-[English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português](README.pt.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Português](README.pt.md)
 
-[![Website](https://img.shields.io/badge/Live-yaohui.me-284b73)](https://yaohui.me/) [![React](https://img.shields.io/badge/React-19-237694)](https://react.dev/) [![Three.js](https://img.shields.io/badge/Three.js-WebGL-534c8b)](https://threejs.org/) [![Vite](https://img.shields.io/badge/Vite-6-604eb2)](https://vite.dev/)
+我是惠尧 🤗 努力成为终身学习者。<br>
+外向观察，内向探索。
 
-我是惠尧（Hui Yao），做 AI 产品设计、交互原型和环境系统研究。在 [yaohui.me](https://yaohui.me/) 上，一株牵牛花也是七个项目的目录。点花藤旁的标注，或选右侧的项目名，就能打开作品。
+这个仓库是我的个人作品集网站 [yaohui.me](https://yaohui.me/) 的源码。
 
-[![蓝色牵牛花悬在螺旋星系前，右侧是七个项目的目录](../images/portfolio-home.jpg)](https://yaohui.me/)
+[![个人网站首页，牵牛花与星系居中，右侧是作品目录](../images/portfolio-home.jpg)](https://yaohui.me/)
 
-## 七个项目，七种看法
+## 网站信息架构
 
-| 项目 | 可以怎样体验 |
-| --- | --- |
-| [01 城市动物回归计划](https://yaohui.me/#project-wildlife) | 从北京的栖息地调研读起，在 App 里拖动地图，试着预约搭建巢箱。 |
-| [02 HiHi 陪伴系统](https://yaohui.me/#project-hihi) | 餐前选陪伴方式，餐中聊天，餐后回顾。我作为核心成员独立搭建了交互原型，团队获得食品可持续赛道第一名。 |
-| [03 情绪日记](https://yaohui.me/#project-mood) | [试写一条日记](https://yaohui.me/?app=journal&lang=zh)，看看线纹如何随心情和强度变化。个人记录只保存在当前浏览器。 |
-| [04 A Circular Floodplain](https://yaohui.me/#project-philippines) | 从研究背景到设计方案，放大细看菲律宾 San Simon 的 13 张完整图纸。我担任小组组长。 |
-| [05 BabyLM](https://yaohui.me/#project-babylm) | 阅读研究海报，对照低资源语言学习实验的结果。 |
-| [06 东南亚废塑料探索平台](https://yaohui.me/#project-research) | 切换国家和年份，追踪废塑料贸易流向，也可进入[完整研究平台](https://plasticwastedata.org/)。 |
-| [07 摄影集](https://yaohui.me/#photography) | 43 张照片按拍摄地在欧洲的相对位置聚集。点照片放大，点周围空白处返回。 |
+网站由 **Work、About 和 Contact** 三部分组成，支持中英文切换。
 
-## 网站架构
+首页即 Work。七个项目分为四类，每个项目都有可以直接分享的网址。
 
-- **页面与导航**　[React](../../botanical-src/src/App.jsx) 管理中英文界面，用网址中 `#` 后的路径定位项目。打开作品时，[阅读区](../../botanical-src/src/ReadingTransition.jsx) 切换内容，Three.js 场景保持运行。镜头移动，把左侧留给正文。点右侧的花可以回到目录。
-- **文档与原型**　[PDF.js](https://mozilla.github.io/pdf.js/) 按需渲染单页图纸。HiHi 用 iframe 嵌入原版 App。[情绪日记](../../botanical-src/src/JournalApp.jsx) 直接在 React 中运行，数据留在浏览器里。[Python 脚本](../../botanical-src/scripts/) 在发布前处理 PDF，另有[照片处理脚本](../../scripts/build_photography.py)。
-- **构建与发布**　可编辑的源码在 [botanical-src](../../botanical-src/)。[Vite](../../botanical-src/vite.config.mjs) 打包前端，GitHub Pages 从 `main` 分支根目录发布生成的 HTML 和静态资源。
+| 类别 | 作品 |
+|---|---|
+| 产品与交互 | [Urban Wildlife](https://yaohui.me/#project-wildlife) · [HiHi Companion](https://yaohui.me/#project-hihi) · [Emotional Journal](https://yaohui.me/#project-mood) |
+| 景观与韧性 | [A Circular Floodplain](https://yaohui.me/#project-philippines) |
+| AI 与数据 | [BabyLM](https://yaohui.me/#project-babylm) · [Plastic Waste Explorer](https://yaohui.me/#project-research) |
+| 摄影 | [Photography](https://yaohui.me/#photography) |
 
-## 牵牛花、景深和星云怎么做
+[About](https://yaohui.me/#experience) 收录教育、实习、项目、创业经历与荣誉。[Contact](https://yaohui.me/#contact) 汇集联系方式、社交账号和网站制作信息。
 
-1. **建模**　[flower-model.js](../../botanical-src/src/flower-model.js) 在浏览器里生成几何体。沿曲线生成管状藤蔓，用自定义网格塑造喇叭花和叶片，再将花瓶的侧面轮廓绕轴旋转成型。花叶有厚度和前后遮挡，作品图只出现在正文里。
-2. **交互**　[scene.js](../../botanical-src/src/scene.js) 从鼠标位置发出一条射线，判断哪朵花被触碰，在那里激起波纹。拖动可以转动模型。流光、波纹和陶瓷三种材质效果循环播放，[花粉、光带、花瓣呼吸和环绕文字](../../botanical-src/src/effects/)各自运动。
-3. **景深**　[雾层](../../botanical-src/src/spatial-stage.js) 分布在不同距离，镜头移动时产生视差。景深处理读取场景的深度信息，保留焦点附近清晰的花瓣边缘，让远处的光柔化。地面还映出淡淡的倒影。
-4. **星云**　[GLSL 着色器适配代码](../../botanical-src/src/effects/galaxy-depth.js) 沿视线逐步采样云层，呈现倾斜的螺旋星系。外围星云调成蓝紫色，明亮的星核单独控制曝光。天空图层在两次更新之间复用，手机端降低渲染分辨率。
+## 交互形式
 
-## 本地运行
+首页中央的牵牛花也是一份作品目录。七个项目沿花藤自下而上排列，与右侧的文字目录一一对应。点击花藤标注或项目名称，镜头平移，正文在左侧展开。点花即可回到首页。
 
-安装 Node.js 和 npm 后，从仓库根目录执行以下命令。
+产品原型可以直接在项目页操作。
 
-```sh
-cd botanical-src
-npm ci
-npm run dev
-```
+摄影集里的 43 张照片按拍摄地在欧洲的相对位置聚集。点击照片放大，点击周围空白处回到全景。
 
-保留根目录的素材和 App 文件夹。运行 `npm run build` 和 `npm run test:sites` 检查构建，详见[构建与发布说明](../../botanical-src/README.md)。
+## 技术架构
 
-## 来源与使用权限
+网站把可阅读、可操作的页面和实时渲染的三维场景分开。两者共享导航状态，切换作品时不需要重新加载模型。
 
-- 星系着色器采用 Frank Hugenroth 的 [Pegasus Galaxy](https://www.shadertoy.com/view/lty3Rt)，由 [Sebastián Vasquez / Cosmos Museum](https://github.com/CosmosMuseum/cosmos-museum-galaxy) 移植到 Three.js。[在线演示](https://cosmos-museum-galaxy.vercel.app/) · [源码与本站适配说明](../../botanical-src/src/vendor/cosmos-museum/SOURCE.md)
-- 交互设计参考 [Rogier de Boevé 的作品集案例](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/)和[摄影集布局参考](https://www.pinterest.com/pin/865817097136564398/)。
-- 字体和品牌图标分别来自 [Geist Sans](../../botanical-src/src/fonts/geist/SOURCE.md) 和 [Simple Icons](../../botanical-src/src/vendor/simple-icons/SOURCE.md)。旧版照片悬停效果见[第三方声明](../../THIRD_PARTY_NOTICES.md)。
+| 模块 | 实现方式 |
+|---|---|
+| 页面与导航 | React 根据网址中 `#` 后的路径切换项目，并管理中英文内容。标题、链接和正文使用 HTML，保持文字清晰、可选中。 |
+| 场景与交互 | Three.js 和 WebGL 渲染模型、光照与背景。三维坐标投影到屏幕上，让可点击的文字标注跟随花藤移动。 |
+| 图纸与摄影 | Python 脚本预先拆分 PDF，并生成不同尺寸的照片。浏览图纸时先显示整页预览，放大后由 PDF.js 按需渲染对应页面。 |
+| 产品原型 | HiHi 通过 iframe 接入原版 App，项目页可以切换用餐阶段。Emotional Journal 使用独立的 React 界面，日记保存在当前浏览器。 |
+| 构建与发布 | Vite 将源码打包成静态文件，由 GitHub Pages 发布到自定义域名 `yaohui.me`。 |
 
-本仓库尚未采用统一的开源许可证。若想复用原创代码、照片或项目图纸，请联系相应权利人。第三方组件各有使用条款，星系着色器的具体许可仍待核实。
+## 三维场景
 
-[关于我](https://yaohui.me/#experience) · [联系方式](https://yaohui.me/#contact) · [LinkedIn](https://www.linkedin.com/in/yao-hui-4b690834b/) · [邮箱](mailto:huiyao0607@sjtu.edu.cn)
+### 牵牛花与花瓶
+
+整株牵牛花在浏览器中生成。藤蔓沿三维曲线生长，花冠和叶片由自定义网格塑形。花瓶由侧面轮廓绕轴旋转成型，瓶口和底座分别加了一圈凸缘。
+
+瓶身的深蓝釉色、细颗粒和纵向波纹由着色器绘制。转动模型时，高光沿瓶口和瓶腹移动。流光模式下，一道亮纹缓缓掠过瓶身。鼠标扫过花朵时，程序通过射线检测找到接触点，波纹从那里向外扩散，经过瓶身时也会短暂照亮釉面。
+
+[模型源码](../../botanical-src/src/flower-model.js) · [材质与交互源码](../../botanical-src/src/scene.js)
+
+### 景深与视差
+
+雾层分布在不同距离。镜头移动时，近处的花粉和光带移动得更明显，远处的雾与星系变化更慢。景深处理读取场景中的距离信息，让花瓣边缘保持清晰，远处的光逐渐柔化。
+
+文字沿一条倾斜、起伏的轨道绕花藤运行。它经过花叶后方时会被遮挡，地面则隐约映出花瓶的倒影。
+
+[空间与雾层源码](../../botanical-src/src/spatial-stage.js) · [环绕文字源码](../../botanical-src/src/effects/orbit-text.js)
+
+### 星系与星云
+
+背景基于 *Pegasus Galaxy* 着色器，沿镜头视线逐步采样云层，绘制倾斜的螺旋星系。本站将外围星云调成蓝紫色，单独控制星核亮度，并在星系与花之间保留一层薄雾。
+
+星空和前景以不同频率更新。手机端降低星空的渲染分辨率，让更多性能留给模型和触控交互。
+
+[星系适配源码](../../botanical-src/src/effects/galaxy-depth.js)
+
+## 来源与致谢
+
+- **星系着色器**　Frank Hugenroth 的 [Pegasus Galaxy](https://www.shadertoy.com/view/lty3Rt)，以及 Sebastián Vasquez 的 [Three.js 移植版](https://github.com/CosmosMuseum/cosmos-museum-galaxy)。
+- **设计参考**　[Rogier de Boevé 的作品集案例](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/) 启发了目录与三维场景之间的切换。[摄影集参考](https://www.pinterest.com/pin/865817097136564398/) 启发了照片在空间中的排布。
+
+[本地运行与构建](../../botanical-src/README.md) · [第三方声明](../../THIRD_PARTY_NOTICES.md) · [联系我](https://yaohui.me/#contact)

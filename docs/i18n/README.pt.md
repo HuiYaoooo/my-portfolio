@@ -1,56 +1,78 @@
-# Hui Yao · Portfólio interativo
+# Site pessoal de Hui Yao
 
-[English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português](README.pt.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Português](README.pt.md)
 
-[![Website](https://img.shields.io/badge/Live-yaohui.me-284b73)](https://yaohui.me/) [![React](https://img.shields.io/badge/React-19-237694)](https://react.dev/) [![Three.js](https://img.shields.io/badge/Three.js-WebGL-534c8b)](https://threejs.org/) [![Vite](https://img.shields.io/badge/Vite-6-604eb2)](https://vite.dev/)
+Sou Hui Yao 🤗 Quero continuar aprendendo a vida toda.<br>
+Observo o mundo ao meu redor e exploro meu mundo interior.
 
-Sou Hui Yao (惠尧). Projeto produtos de IA, desenvolvo protótipos interativos e estudo sistemas ambientais. No [yaohui.me](https://yaohui.me/), uma trepadeira florida também serve de índice para os meus sete projetos. Para abrir um deles, selecione uma das indicações na planta ou um título na lista.
+Este repositório contém o código-fonte do meu portfólio pessoal, [yaohui.me](https://yaohui.me/).
 
-[![Uma ipomeia de flores azuis em frente a uma galáxia espiral, com o índice de projetos à direita](../images/portfolio-home.jpg)](https://yaohui.me/)
+[![Página inicial com uma ipomeia e uma galáxia no centro e o índice de projetos à direita](../images/portfolio-home.jpg)](https://yaohui.me/)
 
-## Explore os projetos
+## Organização do site
 
-| Projeto | O que você pode fazer |
-| --- | --- |
-| [01 Urban Wildlife](https://yaohui.me/#project-wildlife) | Conheça o estudo sobre os habitats de Pequim. Depois, arraste o mapa e simule o agendamento da instalação de uma caixa-ninho. |
-| [02 HiHi Companion](https://yaohui.me/#project-hihi) | Escolha como o HiHi vai fazer companhia a você, converse durante o jantar e, ao terminar, reflita sobre como se sente. Fiz parte da equipe principal e desenvolvi a demo por conta própria. Nosso projeto ficou em primeiro lugar na categoria Food Sustainability. |
-| [03 Emotional Journal](https://yaohui.me/#project-mood) | [Faça um registro](https://yaohui.me/?app=journal) e veja como o contorno do desenho muda de acordo com a emoção e a intensidade. Seus registros pessoais ficam salvos no navegador que você está usando. |
-| [04 A Circular Floodplain](https://yaohui.me/#project-philippines) | Amplie as 13 pranchas de pesquisa e projeto para San Simon, nas Filipinas. Liderei a equipe que desenvolveu a proposta. |
-| [05 BabyLM](https://yaohui.me/#project-babylm) | Leia o pôster e compare os resultados do aprendizado de línguas com poucos recursos linguísticos. |
-| [06 Plastic Waste Explorer](https://yaohui.me/#project-research) | Mude o país e o ano para acompanhar os fluxos comerciais de resíduos plásticos ou abra a [plataforma de pesquisa completa](https://plasticwastedata.org/). |
-| [07 Photography](https://yaohui.me/#photography) | Explore 43 fotografias agrupadas pelo local da Europa onde foram tiradas. Para voltar, clique fora da imagem ampliada. |
+O site tem três seções, **Work, About e Contact**, e permite alternar entre chinês e inglês.
 
-## Como o site funciona
+Work é a página inicial. Os sete projetos se dividem em quatro categorias. Cada projeto tem um link direto que você pode compartilhar.
 
-- **Interface.** O [React](../../botanical-src/src/App.jsx) gerencia os textos em inglês e chinês simplificado, a navegação por fragmentos de URL e a exibição dos projetos. A [camada de leitura](../../botanical-src/src/ReadingTransition.jsx) muda enquanto a cena em Three.js permanece montada. A câmera se desloca para dar espaço ao artigo. Clique na planta para voltar ao índice.
-- **Documentos e demos.** O [PDF.js](https://mozilla.github.io/pdf.js/) renderiza cada página sob demanda. O HiHi exibe o aplicativo original em um iframe. O [diário](../../botanical-src/src/JournalApp.jsx) é um componente React que armazena os dados no próprio navegador. [Scripts em Python](../../botanical-src/scripts/) preparam os arquivos PDF e [um script separado](../../scripts/build_photography.py) prepara as fotografias.
-- **Build e hospedagem.** O [Vite](../../botanical-src/vite.config.mjs) empacota o front-end. O GitHub Pages serve o HTML e os demais arquivos gerados a partir da raiz da branch `main`. O código-fonte do site fica em [botanical-src](../../botanical-src/).
+| Categoria | Projetos |
+|---|---|
+| Produto e interação | [Urban Wildlife](https://yaohui.me/#project-wildlife) · [HiHi Companion](https://yaohui.me/#project-hihi) · [Emotional Journal](https://yaohui.me/#project-mood) |
+| Paisagem e resiliência | [A Circular Floodplain](https://yaohui.me/#project-philippines) |
+| IA e dados | [BabyLM](https://yaohui.me/#project-babylm) · [Plastic Waste Explorer](https://yaohui.me/#project-research) |
+| Fotografia | [Photography](https://yaohui.me/#photography) |
 
-## Por dentro da cena 3D
+Em [About](https://yaohui.me/#experience), apresento minha formação, meus estágios, meus projetos, minha experiência com empreendedorismo e os prêmios que recebi. [Contact](https://yaohui.me/#contact) reúne meus contatos, meus perfis nas redes sociais e os créditos do site.
 
-1. **Modelo.** O arquivo [flower-model.js](../../botanical-src/src/flower-model.js) gera a ipomeia no navegador. Tubos curvos formam os ramos. Malhas criadas para o modelo dão forma às flores em trombeta e às folhas. O vaso é gerado pela rotação de um perfil em torno de um eixo. As flores têm volume e encobrem umas às outras conforme o ângulo de visão. As imagens dos projetos ficam nos artigos.
-2. **Movimento.** O arquivo [scene.js](../../botanical-src/src/scene.js) projeta um raio a partir do ponteiro para identificar qual flor recebe o efeito de ondulação. Arraste para girar a planta. Os efeitos Flow, Ripple e Porcelain se alternam automaticamente. [O pólen, as fitas de luz, as pétalas que se expandem e se contraem e o texto em órbita](../../botanical-src/src/effects/) têm animações independentes.
-3. **Profundidade de campo.** [Camadas de névoa](../../botanical-src/src/spatial-stage.js) a diferentes distâncias se deslocam com a câmera. Uma etapa de pós-processamento desenvolvida para a cena aplica o efeito bokeh de acordo com a profundidade de cada ponto. Assim, as pétalas ficam nítidas e a luz ao fundo se difunde. Um halo de luz (*bloom*) e um reflexo sutil no chão completam a cena.
-4. **Galáxia.** O [adaptador GLSL](../../botanical-src/src/effects/galaxy-depth.js) renderiza uma espiral inclinada a partir de amostras das nuvens ao longo dos raios da câmera. A região externa da nebulosa ganha um tom azul-violeta, e o brilho do núcleo é controlado separadamente. O adaptador mantém o céu em cache entre as atualizações e reduz a resolução nos celulares.
+## Como explorar o site
 
-## Execute o site localmente
+A ipomeia no centro da página inicial também funciona como índice. Os sete projetos aparecem de baixo para cima ao longo do caule, na mesma ordem da lista à direita. Ao clicar em uma das indicações na planta ou no nome de um projeto, a câmera se desloca para o lado e o conteúdo se abre à esquerda. Clique na planta para voltar à página inicial.
 
-Com o Node.js e o npm instalados, execute os comandos a seguir na raiz do repositório.
+Você pode experimentar os protótipos de produto na própria página de cada projeto.
 
-```sh
-cd botanical-src
-npm ci
-npm run dev
-```
+As 43 fotos da coleção se agrupam de acordo com a posição relativa dos lugares da Europa onde foram tiradas. Clique em uma foto para ampliá-la e no espaço vazio ao redor para voltar à visão geral.
 
-Mantenha os recursos e as demos na raiz do repositório. Execute `npm run build` e `npm run test:sites` para verificar o build. Consulte as [notas de build e publicação](../../botanical-src/README.md).
+## Arquitetura técnica
 
-## Créditos e reutilização
+As páginas de leitura e interação e a cena 3D renderizada em tempo real são camadas independentes. As duas compartilham o estado da navegação, o que permite trocar de projeto sem recarregar o modelo.
 
-- Shader da galáxia — [Pegasus Galaxy, de Frank Hugenroth](https://www.shadertoy.com/view/lty3Rt), adaptado para Three.js por [Sebastián Vasquez / Cosmos Museum](https://github.com/CosmosMuseum/cosmos-museum-galaxy). [Demo](https://cosmos-museum-galaxy.vercel.app/) · [Código-fonte e notas sobre a adaptação](../../botanical-src/src/vendor/cosmos-museum/SOURCE.md).
-- Referências de interação — [Estudo de caso do portfólio de Rogier de Boevé](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/) e [referência para a disposição das fotografias](https://www.pinterest.com/pin/865817097136564398/).
-- Tipografia e logotipos — [Geist Sans](../../botanical-src/src/fonts/geist/SOURCE.md) e [Simple Icons](../../botanical-src/src/vendor/simple-icons/SOURCE.md). Os créditos do efeito que aparecia ao passar o ponteiro sobre a foto na versão anterior estão nos [avisos sobre componentes de terceiros](../../THIRD_PARTY_NOTICES.md).
+| Módulo | Implementação |
+|---|---|
+| Páginas e navegação | O React seleciona o projeto pelo caminho que vem depois de `#` na URL e gerencia o conteúdo em chinês e inglês. Títulos, links e corpo do texto são exibidos em HTML para que o texto fique nítido e possa ser selecionado. |
+| Cena e interação | Three.js e WebGL renderizam o modelo, a iluminação e o fundo. As coordenadas 3D são projetadas na tela para que os rótulos clicáveis acompanhem o movimento do caule. |
+| Pranchas e fotografias | Na preparação dos arquivos, scripts em Python separam os PDFs em páginas e geram versões das fotos em vários tamanhos. Ao abrir uma prancha, você vê primeiro uma prévia da página inteira. Quando você amplia a imagem, o PDF.js renderiza a página correspondente sob demanda. |
+| Protótipos de produto | O HiHi incorpora o aplicativo original por meio de um iframe. A página do projeto permite alternar entre as etapas da refeição. O Emotional Journal tem uma interface própria em React e salva os registros do diário no navegador em uso. |
+| Compilação e publicação | O Vite empacota o código em arquivos estáticos que o GitHub Pages publica no domínio personalizado `yaohui.me`. |
 
-Não há uma licença de código aberto que abranja todo o repositório. Para reutilizar o código original, as fotografias ou as pranchas dos projetos, entre em contato com os respectivos titulares dos direitos. Os componentes de terceiros têm termos de uso próprios. A licença específica do shader da galáxia ainda não foi confirmada.
+## Cena 3D
 
-[Sobre mim](https://yaohui.me/#experience) · [Contato](https://yaohui.me/#contact) · [LinkedIn](https://www.linkedin.com/in/yao-hui-4b690834b/) · [E-mail](mailto:huiyao0607@sjtu.edu.cn)
+### A ipomeia e o vaso
+
+A planta inteira é gerada no navegador. Os ramos crescem ao longo de curvas tridimensionais, e malhas personalizadas dão forma às corolas e às folhas. O vaso é modelado girando seu perfil em torno de um eixo. Um anel em relevo contorna a boca e outro, a base.
+
+Um *shader* dá ao esmalte do vaso o tom azul-escuro, a granulação fina e as ondulações verticais. Ao girar o modelo, os reflexos percorrem a borda e o corpo do vaso. No modo Flow, uma faixa de luz desliza lentamente pela superfície. Quando o cursor passa sobre uma flor, o programa projeta um raio para localizar o ponto de contato. A partir dali, ondas se espalham e iluminam brevemente o esmalte ao passar pelo vaso.
+
+[Código do modelo](../../botanical-src/src/flower-model.js) · [Código dos materiais e das interações](../../botanical-src/src/scene.js)
+
+### Profundidade de campo e paralaxe
+
+As camadas de névoa ficam a diferentes distâncias. Quando a câmera se move, o deslocamento do pólen e das fitas de luz em primeiro plano é mais perceptível. A névoa e a galáxia ao fundo se movem mais devagar. O efeito de profundidade de campo usa as distâncias da cena para manter nítidas as bordas das pétalas e suavizar aos poucos as luzes mais distantes.
+
+O texto percorre uma órbita inclinada e ondulante ao redor do caule. As flores e as folhas encobrem as letras que passam por trás delas. No chão, vê-se um reflexo sutil do vaso.
+
+[Código do espaço e da névoa](../../botanical-src/src/spatial-stage.js) · [Código do texto em órbita](../../botanical-src/src/effects/orbit-text.js)
+
+### A galáxia e as nebulosas
+
+O fundo usa o *shader Pegasus Galaxy*, que coleta amostras sucessivas das nuvens ao longo da linha de visão da câmera para desenhar uma galáxia espiral inclinada. Neste site, as nebulosas ao redor têm um tom azul-violeta, o brilho do núcleo é controlado separadamente e uma fina camada de névoa fica entre a galáxia e as flores.
+
+O céu estrelado e o primeiro plano são atualizados em frequências diferentes. No celular, o céu é renderizado em resolução mais baixa para reservar mais recursos para o modelo e as interações por toque.
+
+[Código da adaptação da galáxia](../../botanical-src/src/effects/galaxy-depth.js)
+
+## Fontes e agradecimentos
+
+- **Shader da galáxia**　[Pegasus Galaxy](https://www.shadertoy.com/view/lty3Rt), de Frank Hugenroth, e sua [adaptação para Three.js](https://github.com/CosmosMuseum/cosmos-museum-galaxy), de Sebastián Vasquez.
+- **Referências de design**　O [estudo de caso sobre o portfólio de Rogier de Boevé](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/) inspirou a transição entre o índice e a cena 3D. Esta [referência para a galeria](https://www.pinterest.com/pin/865817097136564398/) inspirou a disposição das fotos no espaço.
+
+[Execução e compilação locais](../../botanical-src/README.md) · [Avisos de terceiros](../../THIRD_PARTY_NOTICES.md) · [Fale comigo](https://yaohui.me/#contact)

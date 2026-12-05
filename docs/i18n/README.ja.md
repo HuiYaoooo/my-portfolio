@@ -1,56 +1,78 @@
-# Hui Yao · インタラクティブ・ポートフォリオ
+# Hui Yao の個人サイト
 
-[English](../../README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Português](README.pt.md)
+[English](../../README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Português](README.pt.md)
 
-[![Website](https://img.shields.io/badge/Live-yaohui.me-284b73)](https://yaohui.me/) [![React](https://img.shields.io/badge/React-19-237694)](https://react.dev/) [![Three.js](https://img.shields.io/badge/Three.js-WebGL-534c8b)](https://threejs.org/) [![Vite](https://img.shields.io/badge/Vite-6-604eb2)](https://vite.dev/)
+惠尧です 🤗 生涯学び続けることを目指しています。<br>
+外の世界を観察し、自分の内面を探ります。
 
-Hui Yao（惠尧）です。AI プロダクトの設計、操作できるプロトタイプの開発、環境システムの研究に取り組んでいます。[yaohui.me](https://yaohui.me/) では、花を咲かせたアサガオのつるが、7 つのプロジェクトの目次を兼ねています。つるに付いたラベルか、一覧のタイトルを選ぶと、各プロジェクトを開けます。
+このリポジトリには、私のポートフォリオサイト [yaohui.me](https://yaohui.me/) のソースコードを収めています。
 
-[![渦巻銀河を背景に青いアサガオが咲き、右側に作品一覧が並ぶ](../images/portfolio-home.jpg)](https://yaohui.me/)
+[![個人サイトのトップページ。中央にアサガオと銀河、右側に作品一覧が並ぶ](../images/portfolio-home.jpg)](https://yaohui.me/)
 
-## 作品を見る
+## サイトの構成
 
-| プロジェクト | 見どころ・操作 |
-| --- | --- |
-| [01 Urban Wildlife](https://yaohui.me/#project-wildlife) | 北京の野生動物の生息環境を調べた過程をたどり、地図を動かして巣箱の設置を予約する操作を試せます。 |
-| [02 HiHi Companion](https://yaohui.me/#project-hihi) | 一緒に食事をするキャラクターを選び、夕食中に会話を楽しみ、食後に気持ちを振り返ります。私はチームの中心メンバーとしてデモを単独で開発しました。チームは Food Sustainability 部門で 1 位を獲得しました。 |
-| [03 Emotional Journal](https://yaohui.me/#project-mood) | [日記を書く](https://yaohui.me/?app=journal)と、気分や感情の強さに応じて図形の輪郭が変わります。日記は使用中のブラウザー内にのみ保存されます。 |
-| [04 A Circular Floodplain](https://yaohui.me/#project-philippines) | フィリピンのサン・シモンを対象とした調査・設計図版 13 枚を拡大して見られます。私はプロジェクトチームのリーダーを務めました。 |
-| [05 BabyLM](https://yaohui.me/#project-babylm) | 研究ポスターを読み、低リソース言語の学習に関する実験結果を比較できます。 |
-| [06 Plastic Waste Explorer](https://yaohui.me/#project-research) | 国と年を切り替えて廃プラスチックの貿易の流れをたどれます。[研究プラットフォーム本体](https://plasticwastedata.org/)も利用できます。 |
-| [07 Photography](https://yaohui.me/#photography) | ヨーロッパ各地で撮影した 43 枚の写真を、撮影地ごとにまとめて配置しています。拡大した写真の外側をクリックすると一覧に戻ります。 |
+サイトは **Work、About、Contact** の 3 つのセクションで構成され、中国語と英語を切り替えられます。
 
-## サイトの仕組み
+トップページが Work です。7 つのプロジェクトを 4 つの分野に分けて紹介しています。それぞれのページの URL を直接共有できます。
 
-- **インターフェース**　[React](../../botanical-src/src/App.jsx) で英語と簡体字中国語の表示、URL ハッシュによる画面遷移、各作品の表示を管理しています。Three.js のシーンはマウントしたまま、[記事の表示レイヤー](../../botanical-src/src/ReadingTransition.jsx)を切り替えます。カメラの位置が変わって記事を読むスペースが生まれます。アサガオをクリックすると目次に戻ります。
-- **資料とデモ**　[PDF.js](https://mozilla.github.io/pdf.js/) で必要なページをその都度描画します。HiHi は元のアプリを iframe に埋め込んでいます。[日記](../../botanical-src/src/JournalApp.jsx)はブラウザーのローカルストレージを使う React コンポーネントです。PDF の素材は [Python スクリプト](../../botanical-src/scripts/)で、写真は[別のスクリプト](../../scripts/build_photography.py)で準備します。
-- **ビルドと公開**　[Vite](../../botanical-src/vite.config.mjs) でフロントエンドをバンドルします。GitHub Pages が `main` ブランチのルートからビルド済みの HTML とアセットを配信します。編集用のソースは [botanical-src](../../botanical-src/) にあります。
+| 分野 | 作品 |
+|---|---|
+| プロダクトとインタラクション | [Urban Wildlife](https://yaohui.me/#project-wildlife) · [HiHi Companion](https://yaohui.me/#project-hihi) · [Emotional Journal](https://yaohui.me/#project-mood) |
+| ランドスケープとレジリエンス | [A Circular Floodplain](https://yaohui.me/#project-philippines) |
+| AI とデータ | [BabyLM](https://yaohui.me/#project-babylm) · [Plastic Waste Explorer](https://yaohui.me/#project-research) |
+| 写真 | [Photography](https://yaohui.me/#photography) |
 
-## 3D シーンの仕組み
+[About](https://yaohui.me/#experience) では学歴、インターンシップ、プロジェクトや起業の経験、受賞歴を紹介しています。[Contact](https://yaohui.me/#contact) には連絡先、SNS アカウント、サイトの制作情報をまとめています。
 
-1. **モデル**　[flower-model.js](../../botanical-src/src/flower-model.js) がブラウザー上でアサガオを生成します。つるには曲線に沿ったチューブ、ラッパ形の花と葉には独自のメッシュを使い、花瓶は断面の輪郭を軸のまわりに回転させて作ります。花は立体で、手前の花が奥の花を遮ります。作品の画像は記事内にのみ表示します。
-2. **動き**　[scene.js](../../botanical-src/src/scene.js) がポインターの位置からレイを飛ばし、波紋を起こす花を特定します。ドラッグするとアサガオが回転します。Flow、Ripple、Porcelain の 3 つの効果は自動で切り替わります。[花粉、光のリボン、呼吸するように動く花びら、周囲を巡る文字](../../botanical-src/src/effects/)はそれぞれ独立して動きます。
-3. **被写界深度**　距離を変えて重ねた[霧のレイヤー](../../botanical-src/src/spatial-stage.js)が、カメラの動きに合わせてずれます。深度情報を使った独自のぼかし処理で、花びらの輪郭はくっきりと、遠くの光は柔らかく描きます。ブルームによる光のにじみと、床面への淡い映り込みも加えています。
-4. **銀河**　[GLSL アダプター](../../botanical-src/src/effects/galaxy-depth.js)がカメラから伸びるレイに沿って雲をサンプリングし、傾いた渦巻銀河を描きます。外側の星雲を青紫色に染め、明るい中心部は別に調整します。次の更新までは星空の描画結果をキャッシュし、スマートフォンでは描画解像度を下げます。
+## 操作と画面の動き
 
-## ローカルで実行する
+トップページの中央にあるアサガオも作品の目次になっています。つるに沿って下から上へ 7 つのプロジェクトが並び、右側の一覧と一つずつ対応しています。つるに付いたラベルか一覧の作品名をクリックすると、カメラが横に移動し、左側に本文が開きます。花をクリックするとトップページに戻ります。
 
-Node.js と npm をインストールし、リポジトリのルートで次のコマンドを実行します。
+プロダクトのプロトタイプは、各プロジェクトのページでそのまま操作できます。
 
-```sh
-cd botanical-src
-npm ci
-npm run dev
-```
+写真集では、ヨーロッパでの撮影地の位置関係に合わせて 43 枚の写真をグループごとに配置しています。写真をクリックすると拡大し、その周囲の余白をクリックすると全体表示に戻ります。
 
-ルートにあるアセットとデモは移動せず、そのままにしてください。ビルドを確認するには `npm run build` と `npm run test:sites` を実行します。詳しくは[ビルドとリリースの手順](../../botanical-src/README.md)をご覧ください。
+## 技術構成
 
-## クレジットと再利用
+文章を読んだり操作したりするページと、リアルタイムで描画する 3D シーンを分けています。両者がナビゲーションの状態を共有するため、作品を切り替えてもモデルを読み込み直す必要はありません。
 
-- **銀河のシェーダー**　[Frank Hugenroth の Pegasus Galaxy](https://www.shadertoy.com/view/lty3Rt) を [Sebastián Vasquez / Cosmos Museum](https://github.com/CosmosMuseum/cosmos-museum-galaxy) が Three.js 向けに移植しました。[デモ](https://cosmos-museum-galaxy.vercel.app/) · [出典と変更内容](../../botanical-src/src/vendor/cosmos-museum/SOURCE.md)
-- **操作や演出の参考**　[Rogier de Boevé のポートフォリオ制作事例](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/)と[写真のレイアウト例](https://www.pinterest.com/pin/865817097136564398/)
-- **書体とロゴ**　[Geist Sans](../../botanical-src/src/fonts/geist/SOURCE.md) と [Simple Icons](../../botanical-src/src/vendor/simple-icons/SOURCE.md) を使用しています。以前使用していた写真のホバー効果の出典は[第三者の著作物に関する表記](../../THIRD_PARTY_NOTICES.md)に記載しています。
+| モジュール | 実装 |
+|---|---|
+| ページとナビゲーション | React が URL の `#` に続くパスに応じてプロジェクトを切り替え、中国語と英語のコンテンツを管理します。見出し、リンク、本文には HTML を使い、文字を鮮明に表示し、選択できるようにしています。 |
+| シーンと操作 | Three.js と WebGL でモデル、照明、背景を描画します。3D 座標を画面上に投影することで、クリックできるラベルがつるの動きに追従します。 |
+| 図面と写真 | Python スクリプトで事前に PDF をページごとに分割し、写真を複数のサイズで書き出します。図面はまずページ全体のプレビューを表示し、拡大すると PDF.js がそのページを描画します。 |
+| プロトタイプ | HiHi は元のアプリを iframe に埋め込み、プロジェクトのページから食事の各段階を切り替えられます。Emotional Journal は独立した React の画面を使い、日記を使用中のブラウザーに保存します。 |
+| ビルドと公開 | Vite でソースコードを静的ファイルにまとめ、GitHub Pages で独自ドメイン `yaohui.me` に公開しています。 |
 
-リポジトリ全体に適用されるオープンソースライセンスはありません。独自のコード、写真、プロジェクトの図版を再利用する場合は、それぞれの権利者にお問い合わせください。第三者が提供するコンポーネントには、各提供元の利用条件が適用されます。銀河のシェーダーに適用されるライセンスの詳細は未確認です。
+## 3D シーン
 
-[プロフィール](https://yaohui.me/#experience) · [お問い合わせ](https://yaohui.me/#contact) · [LinkedIn](https://www.linkedin.com/in/yao-hui-4b690834b/) · [メール](mailto:huiyao0607@sjtu.edu.cn)
+### アサガオと花瓶
+
+アサガオは株全体をブラウザー上で生成します。つるは 3D 空間の曲線に沿って伸び、花冠と葉は独自のメッシュで形作ります。花瓶は側面の輪郭を軸のまわりに回転させて作り、口と台座にそれぞれ一周、盛り上がった縁を付けています。
+
+花瓶の深い青の釉薬、細かな粒子、縦の波模様はシェーダーで描きます。モデルを回すと、口や胴の丸みに沿ってハイライトが移動します。Flow モードでは、一筋の光が花瓶の表面をゆっくりと横切ります。花の上でマウスを動かすと、レイキャストで検出した接点から波紋が広がり、花瓶を通り過ぎる瞬間には釉薬の表面もほのかに光ります。
+
+[モデルのソースコード](../../botanical-src/src/flower-model.js) · [マテリアルと操作のソースコード](../../botanical-src/src/scene.js)
+
+### 被写界深度と視差
+
+霧の層を異なる距離に配置しています。カメラが動くと、近くの花粉や光の帯は大きく動き、遠くの霧や銀河はゆっくりと変化します。シーン内の距離情報を使って被写界深度を表現し、花びらの縁はくっきりと、遠くの光ほど柔らかく描きます。
+
+文字は、傾きとうねりのある軌道に沿ってつるのまわりを巡り、花や葉の後ろを通ると隠れます。床面には花瓶がうっすらと映り込みます。
+
+[空間と霧のソースコード](../../botanical-src/src/spatial-stage.js) · [周回する文字のソースコード](../../botanical-src/src/effects/orbit-text.js)
+
+### 銀河と星雲
+
+背景には *Pegasus Galaxy* シェーダーを使い、カメラの視線に沿って雲の層を少しずつサンプリングしながら、傾いた渦巻銀河を描きます。このサイトでは外側の星雲を青紫色にし、銀河の中心部の明るさを個別に調整しています。銀河と花の間には薄い霧の層を残しています。
+
+星空と前景の更新頻度は別々に設定しています。スマートフォンでは星空の描画解像度を下げ、モデルの描画とタッチ操作により多くの処理能力を割り当てます。
+
+[銀河の描画を調整するソースコード](../../botanical-src/src/effects/galaxy-depth.js)
+
+## 出典と謝辞
+
+- **銀河のシェーダー**　Frank Hugenroth の [Pegasus Galaxy](https://www.shadertoy.com/view/lty3Rt) と、Sebastián Vasquez による [Three.js 移植版](https://github.com/CosmosMuseum/cosmos-museum-galaxy)を使用しています。
+- **デザインの参考**　目次と 3D シーンの切り替えは [Rogier de Boevé のポートフォリオ制作事例](https://tympanus.net/codrops/2024/07/26/case-study-rogier-de-boeve-portfolio-2024/)から着想を得ました。写真の空間配置には[こちらの写真集の事例](https://www.pinterest.com/pin/865817097136564398/)を参考にしました。
+
+[ローカルでの実行とビルド](../../botanical-src/README.md) · [第三者の著作物に関する表記](../../THIRD_PARTY_NOTICES.md) · [お問い合わせ](https://yaohui.me/#contact)
