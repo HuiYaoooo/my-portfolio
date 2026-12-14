@@ -1,0 +1,52 @@
+/* Keep a single strong annotation on the specimen. The others remain
+   individually discoverable by pointer and keyboard without moving the plant. */
+.botanical-annotations .annotation {
+  --label-alpha: .54;
+  transition: opacity 260ms ease;
+}
+.botanical-annotations .annotation-copy b {
+  color: #bfd4ed;
+  font-size: clamp(8px, .62vw, 10px);
+  letter-spacing: .06em;
+  transition: color 180ms ease;
+}
+.botanical-annotations .annotation-copy b:lang(zh-CN) {
+  font-size: clamp(10px, .72vw, 12px);
+  letter-spacing: .045em;
+}
+.botanical-annotations .annotation-copy small {
+  font-size: 10px;
+  color: #adc7e7;
+  opacity: 0;
+  transition: opacity 210ms ease;
+}
+.botanical-annotations .annotation-rule { transition: background 230ms ease; }
+.botanical-annotations .anchor-point { transition: background 230ms ease, box-shadow 230ms ease; }
+.botanical-annotations .annotation:is(.is-active, :hover, :focus-visible) {
+  --label-alpha: 1;
+  transition-duration: 150ms;
+}
+.botanical-annotations .annotation:is(.is-active, :hover, :focus-visible) .annotation-copy b { color: #e3efff; }
+.botanical-annotations .annotation:is(.is-active, :hover, :focus-visible) .annotation-copy small { opacity: 1; }
+.botanical-annotations .annotation:is(.is-active, :hover, :focus-visible) .annotation-rule { background: #aac9edaa; }
+.botanical-annotations .annotation:is(.is-active, :hover, :focus-visible) .anchor-point {
+  background: #dcecff;
+  box-shadow: 0 0 8px #99caff94;
+}
+.botanical-annotations .annotation--future {
+  --label-alpha: .42;
+  pointer-events: none;
+}
+.botanical-annotations .annotation--future .annotation-copy b { font-size: 7px; }
+.observatory:not(.phone) .signature:lang(zh-CN) { letter-spacing: .03em; }
+@media (max-width: 1150px) {
+  .botanical-annotations .annotation-rule { width: clamp(16px, 3vw, 33px); }
+}
+
+/* Keep the label outside the lower cluster even as the plant leans. */
+.botanical-annotations .annotation--flower .annotation-rule {
+  width:clamp(58px,min(11vh,11vw),130px);
+}
+.botanical-annotations .annotation--fourth .annotation-rule {
+  width:clamp(38px,min(7vh,7vw),88px);
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createBotanicalScene } from './scene.js';
 import { preloadProjectContent } from './PortfolioPages.jsx';
 import { ReadingTransition } from './ReadingTransition.jsx';
@@ -6,8 +6,51 @@ import { useLanguage } from './i18n.jsx';
 import { projectZh } from './i18n-copy.js';
 import { ExternalArrow } from './ExternalArrow.jsx';
 import { projects, materialModes, projectGroups, currentRoute, articleLayouts } from './portfolio-config.js';
+import './home-focus.css';
 
 const nextMode = current => materialModes[(materialModes.findIndex(([key])=>key===current)+1)%materialModes.length][0];
+
+// Cache local text bounds once per layout. The frame loop only translates the
+// anchors and passes the matching screen-space text bounds back to Three.js.
+function useCallouts(host, nodes, reading, language) {
+  const labels = useRef([]);
+  useLayoutEffect(() => {
+    if (reading) return;
+    const index = host.current.parentElement.querySelector('.project-index');
+    const measure = () => {
+      const right = index.getBoundingClientRect().left - host.current.getBoundingClientRect().left - 22;
+      labels.current = Object.entries(nodes.current).map(([key, element]) => {
+        const box = element.getBoundingClientRect();
+        const copy = element.querySelector('.annotation-copy').getBoundingClientRect();
+        const reversed = getComputedStyle(element).flexDirection === 'row-reverse';
+        const origin = reversed ? box.right : box.left;
+        return {
+          key, element, minX: 12 + origin - box.left, maxX: right + origin - box.right,
+          offsetX: copy.left + copy.width / 2 - origin, offsetY: copy.top + copy.height / 2 - box.top,
+          halfWidth: copy.width / 2, halfHeight: copy.height / 2,
+        };
+      });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(host.current);
+    observer.observe(index);
+    Object.values(nodes.current).forEach(node => observer.observe(node));
+    measure();
+    return () => { observer.disconnect(); labels.current = []; };
+  }, [host, nodes, reading, language]);
+  return positions => {
+    for (const label of labels.current) {
+      const { x, y, visible } = positions[label.key];
+      const left = Math.max(label.minX, Math.min(x, label.maxX));
+      label.element.style.transform = `translate3d(${left}px, ${y}px, 0)`;
+      label.element.style.opacity = visible ? 'var(--label-alpha)' : '0';
+      label.x = left + label.offsetX;
+      label.y = y + label.offsetY;
+      label.visible = visible;
+    }
+    return labels.current;
+  };
+}
 
 export function App() {
   const {language,setLanguage,t}=useLanguage();
@@ -30,6 +73,7 @@ export function App() {
   const openProject=projects.find(project=>project.route===route);
   const view=openProject?'project':/^#(experience|education|internships|projects|entrepreneurship|honors)$/.test(route)?'experience':route==='#contact'?'contact':'home';
   const reading=view!=='home';
+  const positionCallouts = useCallouts(canvasHost, anchorNodes, reading, language);
   const photoSpace=openProject?.gallery===true;
   const prepareProject=(index,delay=0)=>{
     clearTimeout(preloadTimer.current);
@@ -67,25 +111,7 @@ export function App() {
           }
         },
         onNavigate: direction => setActive(current=>current===null?(direction>0?0:projects.length-1):(current+direction+projects.length)%projects.length),
-        onAnchors: positions => {
-          const entries=Object.entries(positions).map(([key,value])=>({element:anchorNodes.current[key],...value})).filter(item=>item.element);
-          for(const {element,x,y,visible} of entries){
-            element.style.transform=`translate3d(${x}px, ${y}px, 0)`;
-            element.style.opacity=visible?'1':'0';
-          }
-          // On phones keep the complete label, including its reversed layout,
-          // inside the model's column so it cannot cross the project directory.
-          const index=window.innerWidth<=700?document.querySelector('.project-index'):null;
-          if(!index)return;
-          const right=index.getBoundingClientRect().left-8;
-          const shifts=entries.map(item=>{
-            const rect=item.element.getBoundingClientRect();
-            let shift=Math.min(0,right-rect.right);
-            if(rect.width<=right-8)shift=Math.max(shift,8-rect.left);
-            return {...item,shift};
-          });
-          for(const {element,x,y,shift} of shifts)if(shift)element.style.transform=`translate3d(${x+shift}px, ${y}px, 0)`;
-        },
+        onAnchors: positionCallouts,
       });
     } catch (cause) {
       console.error(cause);
@@ -95,7 +121,8 @@ export function App() {
   }, []);
   useEffect(() => { scene.current?.setMode(mode); }, [mode]);
   useEffect(() => { scene.current?.setPlaying(playing); }, [playing]);
-  useEffect(() => { scene.current?.setLanguage(language); }, [language]);
+  // The lettering belongs to the sculpture and keeps its English typography.
+  useEffect(() => { scene.current?.setLanguage('en'); }, [language]);
   useEffect(() => { if(active!==null)scene.current?.setProject(projects[active], active); }, [active]);
   useEffect(()=>{
     if(reading){setIntroComplete(true);return;}
@@ -135,17 +162,17 @@ export function App() {
     return ()=>clearInterval(timer);
   }, [playing,ready,mode]);
 
-  return <main className={`observatory ${ready ? 'is-ready' : ''} ${!introComplete?'is-entering':''} ${reading?'hide-labels':''} ${playing?'':'is-paused'} ${reading?'is-content':''} ${articleLayouts[openProject?.number]?'is-project-reader':''} ${photoSpace?'is-photo-space':''} ${articleLayouts[openProject?.number]||''}`}>
+  return <main className={`observatory ${ready ? 'is-ready' : ''} ${!introComplete?'is-entering':''} ${reading?'hide-labels':''} ${playing?'':'is-paused'} ${reading?'is-content':''} ${openProject&&!photoSpace?'is-project-reader':''} ${photoSpace?'is-photo-space':''} ${articleLayouts[openProject?.number]||''}`}>
     <div className="scene-host" ref={canvasHost} role="region" aria-label={t('3D portfolio installation: drag to rotate, use the wheel or arrow keys to browse projects, or swipe on mobile','三维作品装置：鼠标拖动旋转，滚轮或左右方向键切换作品，手机横滑切换')} aria-hidden={reading} tabIndex={reading?-1:0} />
     <div className="edge-shade" aria-hidden="true" />
     {reading&&!photoSpace&&<div className="content-shade" aria-hidden="true" />}
     <header className="masthead">
-      <a className="signature" href="#home">HUI<br />YAO</a>
+      <a className="signature" href="#home">{t(<>HUI<br />YAO</>,'惠尧')}</a>
       <div className="masthead-contact"><button className="language-switch" type="button" aria-label={t('Switch the portfolio to Chinese','切换网站为英文')} onClick={()=>setLanguage(language==='en'?'zh':'en')}><span className={language==='en'?'is-active':''} lang="en">EN</span><i aria-hidden="true">/</i><span className={language==='zh'?'is-active':''} lang="zh-CN">中文</span></button></div>
     </header>
     {!reading&&<h1 className="scene-heading-only"><span>{t('TO BE A CREATIVE','成为富有创造力的')}</span><span>{t('AI PRODUCT BUILDER','AI 产品构建者')}</span></h1>}
     <div className="botanical-annotations" aria-label={t('Project links on the botanical installation','模型上的作品链接')} aria-hidden={reading} inert={reading}>
-      {[['vessel','vessel',0],['corolla','flower',1],['vine','vine',2],['fourth','fourth',3],['fifth','right',4],['sixth','sixth',5],['seventh','right',6]].map(([anchor,style,index])=><a key={anchor} className={`annotation annotation--${style}`} ref={el=>{anchorNodes.current[anchor]=el;}} href={projects[index].route}><span className="anchor-point" /><span className="annotation-rule" /><span className="annotation-copy"><b>{projects[index].number} / {localProject(projects[index]).title.toUpperCase()}</b><small>{t('View project','查看作品')} <ExternalArrow /></small></span></a>)}
+      {[['vessel','vessel',0],['corolla','flower',1],['vine','vine',2],['fourth','fourth',3],['fifth','right',4],['sixth','sixth',5],['seventh','right',6]].map(([anchor,style,index])=><a key={anchor} className={`annotation annotation--${style}${active===index?' is-active':''}`} ref={el=>{anchorNodes.current[anchor]=el;}} href={projects[index].route}><span className="anchor-point" /><span className="annotation-rule" /><span className="annotation-copy"><b>{projects[index].number} / {localProject(projects[index]).title.toUpperCase()}</b><small>{t('View project','查看作品')} <ExternalArrow /></small></span></a>)}
       <div className="annotation annotation--future" ref={el=>{anchorNodes.current.future=el;}}><span className="anchor-point" /><span className="annotation-rule" /><span className="annotation-copy"><b>{t('NEXT TO BLOOM…','待绽放…')}</b></span></div>
     </div>
     {(!reading||leavingIndex)&&<nav className={`project-index ${reading?'is-leaving':''}`} aria-label={t('Choose a project','选择作品')} aria-hidden={reading} inert={reading}>

@@ -1,3 +1,4 @@
+import { ProjectIntro } from './ProjectIntro.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useMobileMedia } from './useMobileMedia.js';
 import { bindBoardGestures } from './boardGestures.js';
@@ -158,7 +159,7 @@ function DrawingView({id,point=[.5,.5],close,pdf}) {
   </dialog>;
 }
 
-export function FloodplainStory({project,projects,mobile=false}) {
+export function FloodplainStory({project,mobile=false}) {
   const {t}=useLanguage();
   const [site,setSite]=useState(0);
   const [zoom,setZoom]=useState(null);
@@ -169,17 +170,18 @@ export function FloodplainStory({project,projects,mobile=false}) {
     requestAnimationFrame(()=>note.current?.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
   }
 
+  const links = <div className="fp-links">
+        {[[1,'01–05',t('Research','研究背景')],[6,'06–08',t('Strategy','规划策略')],[9,'09–13',t('Design','设计方案')]].map(([id,range,title])=>
+          <button type="button" key={id} onClick={()=>document.getElementById('board-'+id)?.scrollIntoView({block:'start',behavior:mobile||matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}>{title} <small>{range}</small></button>)}
+        <a href={project.pdf} target="_blank" rel="noreferrer">{t('Original PDF','原始 PDF')} <ExternalArrow/></a>
+      </div>;
   return <article className="floodplain-story">
-    <header className="fp-head">
-      <div className="fp-place">{!mobile&&project.number+' / '}{t('San Simon, Philippines','菲律宾 · San Simon')}</div>
+    {mobile ? <header className="fp-head">
+      <div className="fp-place">{t('San Simon, Philippines','菲律宾 · San Simon')}</div>
       <h1>{project.title}</h1>
       <div className="fp-byline">{project.role}</div>
-      <div className="fp-links">
-        {[[1,'01–05',t('Research','研究背景')],[6,'06–08',t('Strategy','规划策略')],[9,'09–13',t('Design','设计方案')]].map(([id,range,title])=>
-          <button type="button" key={id} onClick={()=>document.getElementById('board-'+id)?.scrollIntoView({block:'start'})}>{title} <small>{range}</small></button>)}
-        <a href={project.pdf} target="_blank" rel="noreferrer">{t('Original PDF','原始 PDF')} <ExternalArrow/></a>
-      </div>
-    </header>
+      {links}
+    </header> : <ProjectIntro project={project}>{links}</ProjectIntro>}
     {titles.map((label,i)=><section className="fp-board" id={'board-'+(i+1)} key={i}>
       <h2><small>{String(i+1).padStart(2,'0')}</small> {t(...label)}</h2>
       <Drawing id={i+1} zoom={setZoom}/>
@@ -214,9 +216,6 @@ export function FloodplainStory({project,projects,mobile=false}) {
         </section>)}
       </details>
     </div>
-    <nav className="detail-pagination" aria-label={t('More projects','更多作品')}>
-      {projects.filter(work=>work.number!==project.number).map(work=><a key={work.number} href={work.route}>{work.number} / {work.title}</a>)}
-    </nav>
     {zoom&&<DrawingView pdf={project.pdf} {...zoom} close={()=>setZoom(null)}/>}
   </article>;
 }

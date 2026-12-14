@@ -1,3 +1,5 @@
+import { ProjectIntro } from './ProjectIntro.jsx';
+import { NextProject } from './NextProject.jsx';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import experienceHtml from './content/experience.html?raw';
 import contactHtml from './content/contact.html?raw';
@@ -113,13 +115,17 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
     const html=addContactIcons(localizeHtml(contactHtml,language));
     return mobile?html.replace('LET’S CONNECT','Let’s connect'):html;
   },[language,mobile,view]);
+  const next = !mobile && project && projects[(projects.findIndex(p=>p.number===project.number)+1)%projects.length];
+  const nextLink = next && <NextProject project={next} total={projects.length} prepare={()=>preloadProjectContent(next)}/>;
   const workspace=view==='project'&&!project.gallery;
   if(project?.gallery)return <section className="content-view content-view--project content-view--gallery content-view--photo-canvas" aria-label={project.title}>
     <header className="photo-space-heading">
       {!mobile&&<a className="back-to-scene" href="#home">← {t('BACK TO INDEX','返回作品目录')}</a>}
       <h1>{project.fullTitle||project.title}</h1>
+      {!mobile && <p className="photography-summary">{t('Photography by Hui Yao · 43 photographs from five destinations in Europe', '惠尧摄影 · 来自欧洲五地的 43 张照片')}</p>}
     </header>
     <Suspense fallback={<MediaLoading kind="gallery" />}><PhotographyGallery canvasPreview /></Suspense>
+    {nextLink}
   </section>;
   return <section className={`content-view content-view--${view} ${workspace?'content-view--workspace':''} ${project?.gallery?'content-view--gallery':''}`} aria-label={view==='experience'?t('Experience','经历'):view==='contact'?t('Contact','联系方式'):project.title}>
     {!mobile&&<a className="back-to-scene" href="#home">← {t('BACK TO INDEX','返回作品目录')}</a>}
@@ -137,19 +143,19 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
         <a href="https://github.com/CosmosMuseum/cosmos-museum-galaxy" target="_blank" rel="noreferrer">{t('Galaxy shader · Source','星河着色器 · 项目来源')}</a>
       </footer>
     </>}
-    {project?.demoKind==='urban'&&<WildlifeStory project={project} projects={projects}>
+    {project?.demoKind==='urban'&&<WildlifeStory project={project} mobile={mobile}>
       <Suspense fallback={<MediaLoading kind="pdf" project={project}/>}><WildlifePdf src={project.pdf} cover={project.cover} title={project.title} direction={project.pdfDirection} initialOpen/></Suspense>
     </WildlifeStory>}
-    {project?.demoKind==='hihi'&&<HiHiStory project={project} projects={projects} Demo={InlineDemo}>
+    {project?.demoKind==='hihi'&&<HiHiStory project={project} mobile={mobile} Demo={InlineDemo}>
       <Suspense fallback={<MediaLoading kind="pdf" project={project}/>}><WildlifePdf src={project.pdf} cover={project.cover} title={project.title} originalApp={project.demo} direction="vertical" initialOpen/></Suspense>
     </HiHiStory>}
-    {project?.demoKind==='mood'&&<JournalStory mobile={mobile} project={project} projects={projects}/>}
-    {project?.number==='04'&&<FloodplainStory mobile={mobile} project={project} projects={projects}/>}
+    {project?.demoKind==='mood'&&<JournalStory project={project} mobile={mobile}/>}
+    {project?.number==='04'&&<FloodplainStory project={project} mobile={mobile}/>}
     {view==='project'&&!['01','02','03','04'].includes(project.number)&&<>
-      <header className="page-heading"><span className="eyebrow">{!mobile && project.number+' / '}{project.category}</span><h1>{paper?project.title:project.fullTitle||project.title}</h1>
+      {mobile ? <header className="page-heading"><span className="eyebrow">{project.category}</span><h1>{paper?project.title:project.fullTitle||project.title}</h1>
         {project.site&&<a className="project-platform-link" href={project.site} target="_blank" rel="noopener noreferrer"><span>{t('Explore the full platform','打开废塑料探索平台')}</span><svg className="external-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10" /></svg></a>}
         {project.role&&<p>{paper?t('Group research project','小组合作研究'):project.role}</p>}
-        <p className="project-overview">{abstract}</p></header>
+        <p className="project-overview">{abstract}</p></header> : <ProjectIntro project={project}/>}
         {project.pdf&&<div className={`project-workspace ${!project.demo&&!project.demoKind?'project-workspace--document':''}`}>
           <div className="project-pdf-column"><Suspense fallback={<MediaLoading kind="pdf" project={project} />}><InlinePdf src={project.pdf} cover={project.cover} title={project.title} direction={project.pdfDirection} presentation={project.presentation} /></Suspense></div>
           {(project.demo||project.demoKind)&&<aside className="project-demo-column" aria-label={t(`${project.title} app experience`,`${project.title}应用体验`)}>
@@ -160,12 +166,13 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
         {!project.pdf&&project.demo&&<div className="project-demo-solo"><Suspense fallback={<MediaLoading kind="demo" />}><InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} /></Suspense></div>}
         {project.site&&<Suspense fallback={<MediaLoading kind="map" />}><ResearchExplorer /></Suspense>}
       {(project.details?.length>0||project.tables?.length>0)&&<div className="project-narrative" aria-label={t('Project details and results','项目详情与结果')}>
-        {paper&&<section className="project-narrative-section"><h2>{project.fullTitle}</h2><p>{project.summary}</p></section>}
+        {project.number==='05'&&<section className="project-narrative-section"><h2>{project.fullTitle}</h2>{mobile && <p>{project.summary}</p>}</section>}
         {project.details?.map(section=><section key={section.heading} className="project-narrative-section"><h2>{section.heading}</h2>{section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}{section.items?.length>0&&<ul>{section.items.map(item=><li key={item}>{item}</li>)}</ul>}</section>)}
         {project.tables?.map(table=><section key={table.title} className="project-result-section"><h2>{table.title}</h2><div className="project-result-scroll" tabIndex={0} role="region" aria-label={table.title}><table><thead><tr>{table.columns.map(column=><th key={column} scope="col">{column}</th>)}</tr></thead><tbody>{table.rows.map((row,index)=><tr key={index}>{row.map((cell,column)=><td key={column}>{cell}</td>)}</tr>)}</tbody></table></div><p className="project-table-caption">{table.caption}</p></section>)}
+        {!mobile && project.number==='05' && <p className="research-credit">{t('Collaborative research · Hui Yao, co-author. The full author list appears on the poster.', '小组合作研究 · 惠尧为共同作者之一，完整署名见海报。')}</p>}
       </div>}
-      <nav className="detail-pagination" aria-label={t('More projects','更多作品')}>{projects.map(work=><a key={work.number} href={work.route}>{work.number} / {work.title}</a>)}</nav>
     </>}
+    {nextLink}
     {children}
   </section>;
 }

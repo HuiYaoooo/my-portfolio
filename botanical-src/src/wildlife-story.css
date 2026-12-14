@@ -1,6 +1,6 @@
 /* On desktop the work reads as one page with the live specimen in the right margin. */
 @media (min-width:701px) and (min-height:521px), (min-width:961px) {
-  .observatory:is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) {
+  .observatory.is-project-reader:not(.phone) {
     height:100dvh;
     min-height:0;
     overflow-x:hidden;
@@ -8,17 +8,17 @@
     scrollbar-width:thin;
     scrollbar-color:#30435c #07101c;
   }
-  .observatory:is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .scene-host,
-  .observatory:is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .content-shade,
-  .observatory:is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .edge-shade {position:fixed;}
-  .observatory:is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .reading-layer > .content-view--workspace {
+  .observatory.is-project-reader:not(.phone) .scene-host,
+  .observatory.is-project-reader:not(.phone) .content-shade,
+  .observatory.is-project-reader:not(.phone) .edge-shade {position:fixed;}
+  .observatory.is-project-reader:not(.phone) .reading-layer > .content-view--workspace {
     position:relative;
     inset:auto;
     margin:0 0 0 5.4%;
     padding:clamp(88px,12vh,122px) 12px 94px 0;
     overflow:visible;
   }
-  .observatory:is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .scene-footer {
+  .observatory.is-project-reader:not(.phone) .scene-footer {
     position:fixed;
     inset:auto 0 0;
     display:flex;
@@ -28,9 +28,9 @@
     padding:5px 5.4%;
     background:#050c18;
   }
-  :is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .scene-footer .section-navigation {flex-direction:row;align-items:center;gap:24px;font-size:15px;}
-  :is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .scene-footer .section-navigation a {display:inline-flex;align-items:center;min-height:36px;}
-  :is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .scene-footer .material-selector {display:flex;}
+  .is-project-reader:not(.phone) .scene-footer .section-navigation {flex-direction:row;align-items:center;gap:24px;font-size:15px;}
+  .is-project-reader:not(.phone) .scene-footer .section-navigation a {display:inline-flex;align-items:center;min-height:36px;}
+  .is-project-reader:not(.phone) .scene-footer .material-selector {display:flex;}
 }
 .wildlife-story { color:#d9e5f5; font-family:var(--font-ui); }
 .wildlife-heading h1, .wildlife-story h2 {
@@ -90,7 +90,7 @@
   .nest-panel h2 { font-size:20px; }
   .nest-panel p { font-size:14px; margin-top:8px; line-height:1.5; }
 }
-:is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .back-to-scene:focus-visible {
+.is-project-reader:not(.phone) .back-to-scene:focus-visible {
   outline:none;
   color:#e5efff;
   text-decoration:underline;
@@ -98,7 +98,7 @@
   text-underline-offset:5px;
 }
 @media (forced-colors:active) {
-  :is(.is-wildlife,.is-hihi,.is-journal,.is-floodplain) .back-to-scene:focus-visible { outline:2px solid Highlight; outline-offset:1px; }
+  .is-project-reader:not(.phone) .back-to-scene:focus-visible { outline:2px solid Highlight; outline-offset:1px; }
 }
 
 /* Single scrolling case study. Keep page references beside the material they document. */

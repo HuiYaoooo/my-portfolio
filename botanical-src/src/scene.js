@@ -14,6 +14,7 @@ import { createFlowerBreath } from './effects/flower-breath.js';
 import { createBotanicalAtmosphere } from './effects/botanical-atmosphere.js';
 import { MOBILE_QUERY } from './useMobileMedia.js';
 import { createPhoneBudget } from './effects/mobile-optics.js';
+import { createProjectWheel } from './projectWheel.js';
 import { createGalaxyDepth } from './effects/galaxy-depth.js';
 
 const noiseGLSL = `
@@ -362,7 +363,7 @@ export function createBotanicalScene(host,callbacks={}) {
       bottom:compactLandscape()?pane.bottom-hostRect.top-10:Math.min(height-105,pane.bottom-hostRect.top+5),
     };
   };
-  const useReadingRail=()=>!mobile&&readingTarget&&!photoSpaceTarget&&(width>=1000||compactLandscape());
+  const useReadingRail=()=>!mobile&&readingTarget&&!photoSpaceTarget&&(width>=1000||workspaceTarget);
   const readingObserver=new ResizeObserver(measureReadingRail);
   function specimenBounds(){
     stage.updateWorldMatrix(true,false);
@@ -396,7 +397,12 @@ export function createBotanicalScene(host,callbacks={}) {
     readingMix=THREE.MathUtils.lerp(readingMix,photoSpaceTarget?0:readingTarget,environmentStep);
     workspaceMix=THREE.MathUtils.lerp(workspaceMix,workspaceTarget,environmentStep);
     if(mobile)camera.setViewOffset(width,height,landscape?-width*.09:-width*.048,landscape?0:height*.075,width,height);
-    else camera.setViewOffset(width,height,(.035-readingMix*(.30+workspaceMix*.10))*width,0,width,height);
+    else {
+      // Reserve room for the index even in a nearly square desktop window.
+      const homeOffset=.035+.12*(1-THREE.MathUtils.smoothstep(camera.aspect,.9,1.4));
+      const offset=THREE.MathUtils.lerp(homeOffset,-.265-workspaceMix*.10,readingMix);
+      camera.setViewOffset(width,height,offset*width,0,width,height);
+    }
     // Only desktop reading views reserve a right-hand rail for the specimen.
     const framingRail=useReadingRail()?readingRail:null;
     if(framingRail&&framingRail.right-framingRail.left>100&&framingRail.bottom-framingRail.top>30){
@@ -486,7 +492,8 @@ export function createBotanicalScene(host,callbacks={}) {
   }
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
   phoneQuery.addEventListener('change',resize,eventOptions);
-  let downX=0,downY=0,touchGesture=false,wheelDistance=0,lastNavigation=-Infinity;
+  let downX=0,downY=0,touchGesture=false;
+  const projectWheel=createProjectWheel();
   let lastModelHover = -Infinity;
   let phonePointer=null,axis=null;
   const touchHitOffsets = [[0,0],[-6,0],[6,0],[0,-6],[0,6]];
@@ -594,7 +601,17 @@ export function createBotanicalScene(host,callbacks={}) {
     if (phonePointer===event.pointerId){phonePointer=null;dragging=false;pointer.x=0;}
   }, eventOptions);
   host.addEventListener('pointerleave',event=>{renderer.domElement.style.cursor='';hoveredFlower=null;orbitHovered=false;if(!dragging&&(!event.relatedTarget||!host.parentElement.contains(event.relatedTarget)))pointer={x:0,y:0};},eventOptions);
-  host.addEventListener('wheel',event=>{if(mobile||event.ctrlKey||readingTarget)return;event.preventDefault();const now=performance.now();if(now-lastNavigation<1300)return;wheelDistance+=event.deltaY*(event.deltaMode===1?16:1);if(Math.abs(wheelDistance)>55){callbacks.onNavigate?.(Math.sign(wheelDistance));wheelDistance=0;lastNavigation=now;}},{...eventOptions,passive:false});
+  // The directory and the canvas share the same gesture. Never intercept a
+  // zoom gesture, a reader's scroll or scrolling on a short viewport.
+  if (callbacks.onNavigate) host.parentElement.addEventListener('wheel',event=>{
+    if (mobile || readingTarget || dragging || event.ctrlKey || event.metaKey || event.defaultPrevented ||
+        event.target.closest('.reading-layer,dialog') || Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
+        window.innerHeight < host.parentElement.clientHeight) return;
+    const unit=event.deltaMode===1 ? 16 : event.deltaMode===2 ? height : 1;
+    const direction=projectWheel.step(event.deltaY * unit,event.timeStamp);
+    if (event.cancelable) event.preventDefault();
+    if (direction) callbacks.onNavigate(direction);
+  },{...eventOptions,passive:false});
   host.addEventListener('keydown',event=>{if(readingTarget)return;
     if(mobile)invalidateStill();
     if(mobile&&['ArrowLeft','ArrowRight'].includes(event.key)){
@@ -607,6 +624,7 @@ export function createBotanicalScene(host,callbacks={}) {
     for(const [name,anchor] of Object.entries(plant.anchors)){projected.copy(anchor).applyMatrix4(stage.matrixWorld).project(camera);result[name]={x:(projected.x*.5+.5)*width,y:(-.5*projected.y+.5)*height,visible:projected.z<1};}
     if(result.corolla)result.corolla.x-=12;
     if(result.vine)result.vine.x+=12;if(result.vessel)result.vessel.x+=15;
+    const labels=callbacks.onAnchors?.(result)??[];
     const bounds=specimenBounds();
     host.dataset.modelBounds=JSON.stringify(Object.fromEntries(Object.entries(bounds).map(([key,value])=>[key,Math.round(value*10)/10])));
     host.dataset.readingRail=useReadingRail()&&readingRail?JSON.stringify(readingRail):'';
@@ -615,18 +633,39 @@ export function createBotanicalScene(host,callbacks={}) {
     host.dataset.galaxy=JSON.stringify(galaxy.stats);
     if(orbit.group.visible){
       const positions=orbit.letters.geometry.attributes.position;
+      const alphas=orbit.letters.geometry.attributes.glyphAlpha;
+      let firstX=0,firstY=0,alphaChanged=false;
       const textBounds={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
       for(let i=0;i<positions.count;i++){
         boundsPoint.fromBufferAttribute(positions,i).applyMatrix4(orbit.letters.matrixWorld).project(camera);
         const x=(boundsPoint.x*.5+.5)*width,y=(-boundsPoint.y*.5+.5)*height;
         textBounds.left=Math.min(textBounds.left,x);textBounds.right=Math.max(textBounds.right,x);textBounds.top=Math.min(textBounds.top,y);textBounds.bottom=Math.max(textBounds.bottom,y);
+        // Reuse the opposed quad corners already projected for the orbit's
+        // bounds. All four corners share one opacity, keeping each glyph intact.
+        if(i%4===0){firstX=x;firstY=y;}
+        if(i%4===2){
+          const cx=(firstX+x)*.5,cy=(firstY+y)*.5;
+          let distance=32;
+          for(const label of labels){
+            if(!label.visible)continue;
+            const dy=Math.max(0,Math.abs(cy-label.y)-label.halfHeight);
+            if(dy>=distance)continue;
+            const dx=Math.max(0,Math.abs(cx-label.x)-label.halfWidth);
+            distance=Math.min(distance,Math.sqrt(dx*dx+dy*dy));
+          }
+          const alpha=Math.fround(.09+.91*THREE.MathUtils.smoothstep(distance,3,32));
+          if(alphas.getX(i)!==alpha){
+            alphas.array.fill(alpha,i-2,i+2);
+            alphaChanged=true;
+          }
+        }
       }
+      if(alphaChanged)alphas.needsUpdate=true;
       const middle=Math.floor(positions.count/8)*4;
       boundsPoint.fromBufferAttribute(positions,middle).add(new THREE.Vector3().fromBufferAttribute(positions,middle+2)).multiplyScalar(.5).applyMatrix4(orbit.letters.matrixWorld).project(camera);
       host.dataset.textHoverPoint=JSON.stringify({x:(boundsPoint.x*.5+.5)*width,y:(-.5*boundsPoint.y+.5)*height});
       host.dataset.textBounds=JSON.stringify(textBounds);
     }
-    callbacks.onAnchors?.(result);
   }
   // Reduced-motion phones repaint only on explicit input or layout changes.
   function invalidateStill(){
@@ -706,7 +745,7 @@ export function createBotanicalScene(host,callbacks={}) {
         host.dataset.galaxy=JSON.stringify(galaxy.stats);
       }
     }else{
-      composer.render();reportAnchors();
+      reportAnchors();composer.render();
     }
     if(firstFrame){firstFrame=false;callbacks.onReady?.();}
     frame=mobile&&reduced?null:requestAnimationFrame(animate);
@@ -741,6 +780,7 @@ export function createBotanicalScene(host,callbacks={}) {
     setDepth(value){depthEnabled=value;spatial.group.visible=value;bokeh.enabled=value;galaxy.pass.enabled=value;grain.uniforms.uDepth.value=value?1:0;},
     setDepthVariant(value){if(!depthProfiles[value])return;depthVariant=value;spatial.setVariant(value);host.dataset.depthVariant=value;},
     setReadingMode(value,workspace=false,modelLink=false,photoSpace=false){
+      projectWheel.reset();
       readingTarget=value?1:0;workspaceTarget=workspace?1:0;
       photoSpaceTarget=value&&photoSpace;
       stage.visible=!photoSpaceTarget;

@@ -8,7 +8,7 @@ const prefersReducedMotion = () => typeof window !== 'undefined'
 export function ReadingTransition({ view, project, projects }) {
   const routeKey = view === 'home' ? null : view === 'project' ? project?.number ?? null : view;
   const makeEntry = () => routeKey === null ? null : {
-    key: routeKey, view, project, projects, directEntry: ['01','02','03','04'].includes(project?.number),
+    key: routeKey, view, project, projects, directEntry: !!project && !project.gallery,
   };
   const [reducedMotion, setReducedMotion] = useState(prefersReducedMotion);
   const [layers, setLayers] = useState(() => ({ current: makeEntry(), outgoing: null }));
@@ -39,7 +39,7 @@ export function ReadingTransition({ view, project, projects }) {
       }
       // Each continuous project article replaces the previous reader
       // immediately, including when leaving it for another project.
-      const direct = next?.directEntry || ['01','02','03','04'].includes(previous.current?.project?.number);
+      const direct = next?.directEntry || (previous.current?.project && !previous.current.project.gallery);
       return {
         current: next && direct ? { ...next, directEntry: true } : next,
         outgoing: !reducedMotion && !direct && previous.current

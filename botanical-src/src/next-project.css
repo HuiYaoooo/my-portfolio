@@ -1,0 +1,75 @@
+.next-project {
+  display:grid;
+  gap:12px;
+  width:100%;
+  margin:clamp(56px,8vh,100px) 0 10px;
+  padding:14px 0;
+  color:#d7e7fb;
+  transition:color .22s;
+}
+.next-project-meta,.next-project-title {
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  gap:1em;
+}
+.next-project-meta {
+  color:#94afcf;
+  font-size:clamp(11px,.94vw,14px);
+  line-height:1.5;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  font-variant-numeric:tabular-nums;
+}
+.next-project-title {
+  font-size:clamp(29px,3vw,50px);
+  line-height:1.12;
+  letter-spacing:-.045em;
+}
+.next-project:lang(zh-CN) .next-project-title {letter-spacing:.01em}
+.next-project-title svg {width:.9em;height:.9em;align-self:center}
+.next-project:is(:hover,:focus-visible) {color:#fff}
+.next-project:focus-visible {outline:1px solid #acd6fc;outline-offset:4px}
+@media(prefers-reduced-motion:no-preference) {
+  .next-project-title,.next-project-title svg {transition:transform .36s cubic-bezier(.19,.83,.25,1)}
+  .next-project:is(:hover,:focus-visible) .next-project-title {transform:translateY(-3px)}
+  .next-project:is(:hover,:focus-visible) svg {transform:translate(3px,-3px)}
+  .next-project:active .next-project-title {transform:translateY(0);transition-duration:65ms}
+  .observatory.is-project-reader:not(.phone) .reading-layer.is-current > .content-view--workspace {
+    animation:project-arrive .42s cubic-bezier(.17,.75,.16,1) both;
+  }
+  @keyframes project-arrive {
+    from {opacity:.3;translate:0 14px}
+    to {opacity:1;translate:none}
+  }
+}
+.research-credit {margin-top:2.8em;color:#95b0ce}
+.observatory:not(.phone) .content-view--photo-canvas .next-project {
+  position:absolute;
+  z-index:3;
+  right:var(--photo-space-inset);
+  bottom:34px;
+  width:clamp(185px,17vw,260px);
+  gap:8px;
+  padding:6px 0;
+  margin:0;
+  pointer-events:auto;
+}
+.content-view--photo-canvas .next-project-title {font-size:clamp(18px,1.7vw,25px)}
+.content-view--photo-canvas .next-project-meta {font-size:11px}
+.content-view--photo-canvas .photography-summary {color:#a1b9d3;margin:8px 0 0;font-size:clamp(12px,.92vw,15px);line-height:1.45}
+.observatory:not(.phone) .content-view--photo-canvas .photography-city-filter {
+  top:calc(var(--photo-space-top) + clamp(81px,7.1vw,98px));
+}
+.observatory:not(.phone) .content-view--photo-canvas:has(.photo-space[data-focused]) :is(.next-project,.photo-space-heading,.photography-city-filter) {
+  visibility:hidden;opacity:0;pointer-events:none;
+}
+/* The study and its poster scroll together. The separate enlarged reader
+   retains its own scroll surface. */
+.is-project-reader .inline-pdf--poster:not(.is-expanded) :is(.inline-pdf-window,.inline-pdf-stage),
+.is-project-reader .media-loading--poster .media-loading-cover {
+  height:auto;
+  max-height:none;
+  overflow:visible;
+}
+.is-project-reader .inline-pdf-poster-placeholder {aspect-ratio:2000/2832}

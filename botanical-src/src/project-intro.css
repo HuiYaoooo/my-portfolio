@@ -1,0 +1,95 @@
+/* The text column narrows when the specimen moves alongside the reader. */
+.project-intro {
+  container-type:inline-size;
+  max-width:1050px;
+  margin:0 0 clamp(24px,4vh,46px);
+  font-family:var(--font-ui);
+  color:#d9e6f6;
+  text-wrap:pretty;
+}
+.project-intro-meta,
+.project-intro dt {
+  font-size:clamp(11px,1.27cqi,13px);
+  font-weight:500;
+  line-height:1.45;
+  text-transform:uppercase;
+  letter-spacing:.09em;
+  color:#96afcf;
+}
+.project-intro-meta {
+  display:flex;
+  align-items:baseline;
+  flex-wrap:wrap;
+  gap:4px 26px;
+  font-variant-numeric:tabular-nums;
+}
+.project-intro-meta span + span {letter-spacing:.035em;color:#89a1c0}
+.content-view .project-intro h1 {
+  margin:clamp(8px,1.3cqi,14px) 0 0;
+  font:400 clamp(33px,5.7cqi,60px)/1.08 var(--font-ui);
+  letter-spacing:-.048em;
+  text-wrap:balance;
+  color:#e6effc;
+}
+.project-intro:lang(zh-CN) h1 {letter-spacing:-.015em;line-height:1.22}
+.project-intro:lang(zh-CN) :is(.project-intro-meta,dt) {font-size:13px;letter-spacing:.045em}
+.content-view .project-intro .project-intro-overview {
+  margin:clamp(12px,1.6cqi,18px) 0 0;
+  max-width:70ch;
+  font:400 clamp(16px,1.92cqi,20px)/1.55 var(--font-ui);
+  color:#bed0e7;
+}
+.content-view .project-intro .project-intro-overview:lang(zh-CN) {max-width:40em;line-height:1.72}
+.content-view .project-intro dl {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);
+  gap:14px clamp(28px,5cqi,60px);
+  margin:clamp(18px,2.5cqi,28px) 0 0;
+}
+.content-view .project-intro dd {
+  margin:6px 0 0;
+  color:#d5e3f5;
+  font:400 clamp(14px,1.64cqi,17px)/1.52 var(--font-ui);
+}
+.content-view .project-intro .project-platform-link {
+  margin:14px 0 0;
+  background:none;
+  border:0;
+  padding:3px 0;
+  gap:8px;
+  color:#accfff;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.content-view .project-intro .project-platform-link:hover {color:#fff}
+.project-intro-actions {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:4px 24px;
+  margin-top:12px;
+  font-size:14px;
+  color:#c3ddff;
+}
+.project-intro-actions > :is(nav,div) {margin:0;flex-wrap:wrap}
+.project-intro-actions > :is(a,button) {display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0}
+.project-intro-actions > :is(a,button):hover {color:white}
+@container (max-width: 560px) {
+  .content-view .project-intro dl {grid-template-columns:minmax(0,1fr);gap:10px}
+  .project-intro dl > div {display:grid;grid-template-columns:7.4em minmax(0,1fr);align-items:baseline;gap:8px;font-size:12px}
+  .project-intro:lang(zh-CN) dl > div {grid-template-columns:5.2em minmax(0,1fr)}
+  .content-view .project-intro dd {margin:0}
+}
+.project-intro-title {display:flex;align-items:center;gap:14px}
+.project-intro-title .hh-mascot {font-size:clamp(45px,9cqi,68px);flex:none}
+.hh-copy .project-intro {margin-bottom:20px}
+.hh-copy .project-intro-meta {color:var(--apricot)}
+.hh-copy .project-intro-title h1 {color:var(--paper);font-size:clamp(30px,7.2cqi,46px)}
+.hh-copy .project-intro + .hh-phases {margin-top:0}
+.journal-story .project-intro-meta {color:var(--mint)}
+.floodplain-story .project-intro-meta {color:var(--fp-accent)}
+.project-intro-actions .fp-links {width:100%}
+
+.is-project-reader:not(.phone) .project-result-scroll table {font-size:clamp(13px,1vw,15px)}
+.is-project-reader:not(.phone) .project-table-caption {font-size:13px}
+.is-project-reader:not(.phone) .content-view--workspace .back-to-scene {font-size:12px}

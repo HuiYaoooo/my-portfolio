@@ -1,5 +1,5 @@
+import { ProjectIntro } from './ProjectIntro.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { MOBILE_QUERY } from './useMobileMedia.js';
 import { ExternalArrow } from './ExternalArrow.jsx';
 import { UrbanDemo } from './UrbanDemo.jsx';
 import { useLanguage } from './i18n.jsx';
@@ -28,7 +28,7 @@ const installations = [
   },
 ];
 
-export function WildlifeStory({project, projects, children}) {
+export function WildlifeStory({project, mobile=false, children}) {
   const {t} = useLanguage();
   const [selected, setSelected] = useState(null);
   const [showDocument, setShowDocument] = useState(false);
@@ -37,7 +37,7 @@ export function WildlifeStory({project, projects, children}) {
   function jump(id) {
     const target = document.getElementById(id);
     target.focus({preventScroll:true});
-    target.scrollIntoView({block:'start', behavior:matchMedia(MOBILE_QUERY).matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
+    target.scrollIntoView({block:'start', behavior:!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
   }
 
   useEffect(()=>{
@@ -60,19 +60,24 @@ export function WildlifeStory({project, projects, children}) {
     }));
   }
 
+  const shortcuts = <nav className="wildlife-shortcuts" aria-label={t('Jump to an interaction','直达交互体验')}>
+        <button type="button" onClick={()=>jump('wildlife-nests')}>{t('Explore nest boxes','查看巢箱')} ↓</button>
+        <button type="button" onClick={()=>jump('wildlife-app')}>{t('Try the app','体验 App')} ↓</button>
+      </nav>;
+
   return <article className="wildlife-story">
-    <header className="wildlife-heading">
+    {mobile ? <header className="wildlife-heading">
       <h1>{project.fullTitle}</h1>
       <div className="wildlife-byline">
         <span>{project.role}</span>
         <a href={project.pdf} target="_blank" rel="noreferrer">{t('Original PDF','原始 PDF')} <ExternalArrow/></a>
       </div>
       <p>{project.summary}</p>
-      <nav className="wildlife-shortcuts" aria-label={t('Jump to an interaction','直达交互体验')}>
-        <button type="button" onClick={()=>jump('wildlife-nests')}>{t('Explore nest boxes','查看巢箱')} ↓</button>
-        <button type="button" onClick={()=>jump('wildlife-app')}>{t('Try the app','体验 App')} ↓</button>
-      </nav>
-    </header>
+      {shortcuts}
+    </header> : <ProjectIntro project={project}>
+      <a href={project.pdf} target="_blank" rel="noreferrer">{t('Original PDF','原始 PDF')} <ExternalArrow/></a>
+      {shortcuts}
+    </ProjectIntro>}
     <Research/>
     <figure className="wildlife-field" tabIndex="-1" id="wildlife-nests">
       <div className="wildlife-crop">
@@ -108,8 +113,5 @@ export function WildlifeStory({project, projects, children}) {
       <summary>{t('Read the full project here','在本页查阅完整设计稿')}</summary>
       {showDocument&&children}
     </details>
-    <nav className="detail-pagination" aria-label={t('More projects','更多作品')}>
-      {projects.filter(work=>work.number!==project.number).map(work=><a key={work.number} href={work.route}>{work.number} / {work.title}</a>)}
-    </nav>
   </article>;
 }

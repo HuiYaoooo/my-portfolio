@@ -1,3 +1,4 @@
+import { ProjectIntro } from './ProjectIntro.jsx';
 import {lazy, Suspense, useRef, useState} from 'react';
 import {useLanguage} from './i18n.jsx';
 import {ExternalArrow} from './ExternalArrow.jsx';
@@ -27,7 +28,7 @@ function dateOf(today,days){
   return [d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('.');
 }
 
-export function JournalStory({project,projects,mobile=false}){
+export function JournalStory({project,mobile=false}){
   const {t, language}=useLanguage();
   const [today]=useState(()=>new Date());
   const [entry,select]=useState(entries[2]);
@@ -37,11 +38,11 @@ export function JournalStory({project,projects,mobile=false}){
   const launch=()=>{setStarted(true);setVisible(true);modal.current.showModal();};
   const dismiss=()=>modal.current?.close();
   return <article className="journal-story">
-    <header>
-      <p className="ej-label">{!mobile&&'03 / '}{project.role}</p>
+    {mobile ? <header>
+      <p className="ej-label">{project.role}</p>
       <h1>{project.title}</h1>
       <p className="ej-intro">{t('Revisit a feeling, what was happening and one small thing you could do.','回看一种感受，想起当时发生了什么，也给自己留一件可以做的小事。')}</p>
-    </header>
+    </header> : <ProjectIntro project={project}/>}
     <section className="ej-week" aria-label={t('Read a sample week','阅读一周示例')}>
       <div className="ej-list">
         <p>{t('Sample week','一周示例')}</p>
@@ -78,9 +79,6 @@ export function JournalStory({project,projects,mobile=false}){
       <p>{t('The app suggests a short activity based on the selected mood. The examples above come from the prototype. Personal entries are saved in this browser and stay out of this sample week.','App 根据所选心情匹配简短的关怀练习。上面四条来自原型内的示例，自己写的日记保存在当前浏览器里，不会出现在这段示例中。')}</p>
       <a href={project.demo+'&lang='+language} target="_blank" rel="noreferrer">{t('Open journal in new tab','在新窗口打开日记')} <ExternalArrow/></a>
     </section>
-    <nav className="detail-pagination" aria-label={t('More projects','更多作品')}>
-      {projects.filter(work=>work.number!==project.number).map(work=><a key={work.number} href={work.route}>{work.number} / {work.title}</a>)}
-    </nav>
     <dialog className="ej-dialog" ref={modal} onClose={()=>setVisible(false)} aria-label={project.title} onClick={e=>{if(e.target===modal.current)dismiss();}}>
       <div>
         {started&&<Suspense fallback={<p role="status">{t('Opening journal…','正在打开日记…')}</p>}>

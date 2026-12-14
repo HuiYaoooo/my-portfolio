@@ -83,6 +83,14 @@ export function createOrbitText({
     depthTest: true,
     depthWrite: true,
   });
+  // A faded letter must also let the galaxy through the bokeh depth mask.
+  depthMaterial.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute float glyphAlpha; varying float vVisibility;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vVisibility = glyphAlpha;');
+    shader.fragmentShader = 'varying float vVisibility;\n' +
+      shader.fragmentShader.replace('#include <alphatest_fragment>',
+        'diffuseColor.a *= smoothstep(.3, .65, vVisibility);\n #include <alphatest_fragment>');
+  };
   const letters = new THREE.Mesh(new THREE.BufferGeometry(), material);
   letters.name = 'Independent three-dimensional tagline glyphs';
   letters.frustumCulled = false;
@@ -217,6 +225,7 @@ export function createOrbitText({
     geometry.getAttribute('position').setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
     geometry.setAttribute('glyphAlpha', new THREE.Float32BufferAttribute(alphas, 1));
+    if (!mobile) geometry.getAttribute('glyphAlpha').setUsage(THREE.DynamicDrawUsage);
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     geometry.computeBoundingBox();

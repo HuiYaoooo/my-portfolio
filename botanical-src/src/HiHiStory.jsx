@@ -1,3 +1,4 @@
+import { ProjectIntro } from './ProjectIntro.jsx';
 import {useRef, useState} from 'react';
 import {useLanguage} from './i18n.jsx';
 import {ExternalArrow} from './ExternalArrow.jsx';
@@ -23,7 +24,7 @@ function StageIcon({id}){
   </svg>;
 }
 
-export function HiHiStory({project,projects,Demo,children}){
+export function HiHiStory({project,mobile=false,Demo,children}){
   const {t}=useLanguage();
   const [request,setRequest]=useState({id:'before',rev:0});
   const [current,setCurrent]=useState('before');
@@ -48,18 +49,19 @@ export function HiHiStory({project,projects,Demo,children}){
     setRequest(req=>({id,rev:req.rev+1}));
     if(matchMedia('(max-width:700px)').matches)moveTo(tabs.current);
   }
+  const mascot = <div className="hh-mascot" aria-hidden="true">{stages.map(s=><img alt="" key={s.id} className={stage.id===s.id?'visible':''} src={art(s.face)}/>)}</div>;
   return <article className="hihi-story">
     <section className="hh-meal">
       <div className="hh-copy">
-        <header>
+        {mobile ? <header>
           <span className="hh-label">{t('02 / Product & interaction','02 / 产品与交互')}</span>
           <div className="hh-wordmark">
             <h1>HiHi</h1>
-            <div className="hh-mascot" aria-hidden="true">{stages.map(s=><img alt="" key={s.id} className={stage.id===s.id?'visible':''} src={art(s.face)}/>)}</div>
+            {mascot}
           </div>
           <p className="hh-lead">{t('A little company for a solo dinner.','一个人吃晚餐，也有人陪。')}</p>
           <p className="hh-role">{t('Core member · Independently built the product demo','核心成员 · 独立搭建产品 Demo')}</p>
-        </header>
+        </header> : <ProjectIntro project={project} titleArt={mascot}/>}
         <div ref={tabs} className="hh-phases" role="group" aria-label={t('Try a meal stage','选择用餐阶段')} style={{'--stage':stages.indexOf(stage)}}>
           {stages.map(s=><button key={s.id} data-phase={s.id} type="button" aria-pressed={stage.id===s.id}
             onClick={()=>choose(s.id)}><StageIcon id={s.id}/>{t(...s.name)}</button>)}
@@ -90,7 +92,7 @@ export function HiHiStory({project,projects,Demo,children}){
         </div>
       </div>
     </section>
-    <HiHiNotes project={project}/>
+    <HiHiNotes project={project} mobile={mobile}/>
     <section className="hh-archive">
       <details onToggle={event=>setDocumentOpen(event.currentTarget.open)}>
         <summary><span>{t('Read the full project','阅读完整设计稿')}</span><small>{t('27 pages','27 页')}</small></summary>
@@ -101,13 +103,10 @@ export function HiHiStory({project,projects,Demo,children}){
         <a href={project.demo} target="_blank" rel="noreferrer">{t('Original App','原版 App')} <ExternalArrow/></a>
       </div>}
     </section>
-    <nav className="detail-pagination" aria-label={t('More projects','更多作品')}>
-      {projects.filter(work=>work.number!==project.number).map(work=><a key={work.number} href={work.route}>{work.number} / {work.title}</a>)}
-    </nav>
   </article>;
 }
 
-function HiHiNotes({project}){
+function HiHiNotes({project,mobile}){
   const {t}=useLanguage();
   return <section className="hh-notes" id="hihi-design-notes" tabIndex="-1">
     <div className="hh-research">
@@ -121,8 +120,10 @@ function HiHiNotes({project}){
     <h2>{t('Meet HiHi and friends','认识 HiHi 和它的朋友们')}</h2>
     <p>{t('HiHi has a soft, rounded body and four expressions. In the app, the same character looks up, listens and responds, so the companion at the table is also the face of the conversation.','HiHi 有柔软的团子外形和四种表情。App 里也用同一个角色来倾听、思考和回应，让桌上的陪伴装置和屏幕里的对话有了联系。')}</p>
     <figure><img src={lineup} loading="lazy" width="2050" height="802" alt="Nini, HiHi, Totoo, Bobo, Heihei"/></figure>
+    {mobile&&<>
     <h3>{project.fullTitle}</h3>
     <p>{project.summary}</p>
     <p className="hh-award">{t('First place · Food Sustainability Track','食品可持续赛道 · 第一名')}</p>
+    </>}
   </section>
 }
