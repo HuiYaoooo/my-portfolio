@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { MOBILE_QUERY } from './useMobileMedia.js';
 import { ExternalArrow } from './ExternalArrow.jsx';
 import { UrbanDemo } from './UrbanDemo.jsx';
 import { useLanguage } from './i18n.jsx';
@@ -36,7 +37,7 @@ export function WildlifeStory({project, projects, children}) {
   function jump(id) {
     const target = document.getElementById(id);
     target.focus({preventScroll:true});
-    target.scrollIntoView({block:'start', behavior:'instant'});
+    target.scrollIntoView({block:'start', behavior:matchMedia(MOBILE_QUERY).matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
   }
 
   useEffect(()=>{

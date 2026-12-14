@@ -1,21 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { prepareEngine, pagesToWarm } from './pdfEngine.js';
+import { useMobileMedia } from './useMobileMedia.js';
 import pdfPages from './content/pdf-pages.json';
 import { useLanguage } from './i18n.jsx';
 import { ExternalArrow } from './ExternalArrow.jsx';
 import './inline-pdf.css';
-
-let enginePromise;
-function prepareEngine(){
-  if(!enginePromise)enginePromise=import('pdfjs-dist').then(async pdfjs=>{
-    pdfjs.GlobalWorkerOptions.workerSrc=pdfWorkerUrl;
-    const worker=new pdfjs.PDFWorker({name:'portfolio-reader'});
-    await worker.promise;
-    return {pdfjs,worker};
-  }).catch(error=>{enginePromise=null;throw error;});
-  return enginePromise;
-}
 
 function PdfSheet({frame,number,title,placeholder}) {
   const {t}=useLanguage();
@@ -34,6 +24,7 @@ function PdfSheet({frame,number,title,placeholder}) {
 /** At most the current PDF page and its two neighbours are rendered/cached. */
 export function InlinePdf({src,cover,title,direction='horizontal',presentation='pages'}) {
   const {t}=useLanguage();
+  const mobile=useMobileMedia();
   const vertical=direction==='vertical',poster=presentation==='poster';
   const [opened,setOpened]=useState(poster),[pdf,setPdf]=useState(null),[page,setPage]=useState(1);
   const [version,setVersion]=useState(0),[width,setWidth]=useState(0),[error,setError]=useState('');
@@ -56,9 +47,10 @@ export function InlinePdf({src,cover,title,direction='horizontal',presentation='
   // Warm only the reader engine while the cover is visible. PDF bytes remain
   // on demand; visiting one project never downloads the complete portfolio.
   useEffect(()=>{
+    if(mobile)return;
     const timer=setTimeout(()=>prepareEngine().catch(()=>{}),180);
     return()=>clearTimeout(timer);
-  },[]);
+  },[mobile]);
 
   useEffect(()=>{
     if(!opened)return;
@@ -80,11 +72,13 @@ export function InlinePdf({src,cover,title,direction='horizontal',presentation='
   useLayoutEffect(()=>{
     if(!opened||!viewport.current)return;
     const element=viewport.current;
-    const measure=()=>setWidth(Math.round(element.clientWidth));
+    // Render once at full phone width so expanding the reader reuses its
+    // existing pixels and in-flight PDF page instead of requesting it twice.
+    const measure=()=>setWidth(mobile?window.innerWidth:Math.round(element.clientWidth));
     measure();
     const observer=new ResizeObserver(measure);observer.observe(element);
     return()=>observer.disconnect();
-  },[opened,expanded]);
+  },[opened,expanded,mobile]);
 
   const ensureFrame=useCallback(async number=>{
     const {pdf:document,width:cssWidth}=latest.current;
@@ -131,10 +125,10 @@ export function InlinePdf({src,cover,title,direction='horizontal',presentation='
     setError('');
     ensureFrame(page).then(()=>{
       if(cancelled)return;
-      if(!poster)for(const neighbour of [page-1,page+1])if(neighbour>0&&neighbour<=pdf.numPages)ensureFrame(neighbour).catch(()=>{});
+      if(!poster)for(const neighbour of pagesToWarm(page,mobile))if(neighbour>0&&neighbour<=pdf.numPages)ensureFrame(neighbour).catch(()=>{});
     }).catch(cause=>{if(!cancelled){console.error('PDF rendering failed',cause);setError('This page could not render. Try loading the portfolio again.');}});
     return()=>{cancelled=true;};
-  },[pdf,page,width,ensureFrame,poster]);
+  },[pdf,page,width,ensureFrame,poster,mobile]);
 
   const extent=()=>vertical?viewport.current?.clientHeight:viewport.current?.clientWidth;
   const offset=()=>vertical?viewport.current?.scrollTop:viewport.current?.scrollLeft;
@@ -185,13 +179,18 @@ export function InlinePdf({src,cover,title,direction='horizontal',presentation='
     if(event.key==='Tab'&&expanded){const targets=readerRef.current?.querySelectorAll('button:not(:disabled),a[href],[tabindex="0"]');if(!targets?.length)return;const first=targets[0],last=targets[targets.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}
   };
 
+  const [inlineHeight,setInlineHeight]=useState(0);
+  function toggleExpanded(){
+    if(mobile&&!expanded)setInlineHeight(readerRef.current.getBoundingClientRect().height);
+    setExpanded(!expanded);
+  }
   const wasExpanded=useRef(false);
   useEffect(()=>{if(expanded)readerRef.current?.focus();else if(wasExpanded.current)readerRef.current?.querySelector('[data-expand-portfolio]')?.focus({preventScroll:true});wasExpanded.current=expanded;},[expanded]);
-  useEffect(()=>{if(pdf&&opened&&!expanded)viewport.current?.focus({preventScroll:true});},[pdf,opened]);
+  useEffect(()=>{if(pdf&&opened&&!expanded&&!(mobile&&poster))viewport.current?.focus({preventScroll:true});},[pdf,opened,mobile,poster]);
   const pixelWidth=Math.min(2600,Math.round(width*Math.min(devicePixelRatio||1,2)));
   const reader=<section ref={readerRef} className={`inline-pdf inline-pdf--${direction} ${poster?'inline-pdf--poster':''} ${expanded?'is-expanded':''}`} role={expanded?'dialog':undefined} aria-modal={expanded||undefined} aria-label={t(`${title} portfolio reader`,`${title} 作品集阅读器`)} tabIndex={expanded?-1:undefined} onKeyDown={onKeyDown}>
     <div className="inline-pdf-actions">
-      {opened&&<button type="button" onClick={()=>setExpanded(!expanded)} data-expand-portfolio aria-label={expanded?t('Return to side-by-side layout','返回并排布局'):t('Expand portfolio','展开作品集')}>{expanded?t('MINIMIZE −','收起 −'):t('EXPAND +','展开 +')}</button>}
+      {opened&&<button type="button" onClick={toggleExpanded} data-expand-portfolio aria-label={expanded?t('Return to side-by-side layout','返回并排布局'):t('Expand portfolio','展开作品集')}>{expanded?t('MINIMIZE −','收起 −'):t('EXPAND +','展开 +')}</button>}
       <a href={src} target="_blank" rel="noreferrer">{t('ORIGINAL PDF','原始 PDF')} <ExternalArrow /></a>
     </div>
     {!opened?<button className="inline-pdf-cover" type="button" aria-label={t(`Read ${title} PDF`,`阅读 ${title} PDF`)} onPointerEnter={()=>prepareEngine().catch(()=>{})} onFocus={()=>prepareEngine().catch(()=>{})} onClick={()=>setOpened(true)}><img src={cover} alt={t(`${title} portfolio cover`,`${title} 作品集封面`)} draggable="false" /><span>{t('OPEN PORTFOLIO','打开作品集')} <b>+</b></span></button>:<>
@@ -204,5 +203,7 @@ export function InlinePdf({src,cover,title,direction='horizontal',presentation='
       {pdf&&!error&&!poster&&<div className="inline-pdf-controls"><button type="button" aria-label={t(`Previous page of ${title}`,`${title} 上一页`)} disabled={page===1} onClick={()=>turnTo(page-1)}>{vertical?'↑':'←'}</button><span aria-live="polite">{String(page).padStart(2,'0')} / {String(pdf.numPages).padStart(2,'0')}</span><button type="button" aria-label={t(`Next page of ${title}`,`${title} 下一页`)} disabled={page===pdf.numPages} onClick={()=>turnTo(page+1)}>{vertical?'↓':'→'}</button></div>}
     </>}
   </section>;
-  return expanded?createPortal(reader,document.body):reader;
+  if(!expanded)return reader;
+  // Leave the article at the same reading position while the reader is portalled.
+  return <>{mobile&&<div aria-hidden="true" style={{height:inlineHeight}}/>}{createPortal(reader,document.body)}</>;
 }

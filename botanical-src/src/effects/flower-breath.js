@@ -77,12 +77,12 @@ export function createFlowerBreath({ flowerHeads = [] } = {}) {
     return false;
   }
 
-  function update(time, delta, { playing = true, hoveredFlower = null } = {}) {
+  function update(time, delta, { playing = true, hoveredFlower = null, frequency = 24 } = {}) {
     if (disposed || !enabled || !playing) return;
     elapsed += Math.max(0, Number.isFinite(delta) ? delta : 1 / 60);
     // Updating positions and true smooth normals at 24Hz keeps this subtle
     // organic motion inexpensive while the main renderer can run at 60Hz.
-    if (elapsed < 1 / 24) return;
+    if (elapsed < 1 / frequency) return;
     const step = Math.min(elapsed, .15);
     elapsed = 0;
     let largest = 0;

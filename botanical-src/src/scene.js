@@ -12,6 +12,8 @@ import { createSpatialStage } from './spatial-stage.js';
 import { createOrbitText } from './effects/orbit-text.js';
 import { createFlowerBreath } from './effects/flower-breath.js';
 import { createBotanicalAtmosphere } from './effects/botanical-atmosphere.js';
+import { MOBILE_QUERY } from './useMobileMedia.js';
+import { createPhoneBudget } from './effects/mobile-optics.js';
 import { createGalaxyDepth } from './effects/galaxy-depth.js';
 
 const noiseGLSL = `
@@ -98,14 +100,20 @@ function botanicalMaterial(kind, uniforms) {
 
 export function createBotanicalScene(host,callbacks={}) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mobile=host.clientWidth<700;
+  const phoneQuery=matchMedia(MOBILE_QUERY);
+  const budget=createPhoneBudget();
+  let mobile=phoneQuery.matches;
+  let mobilePage='home', asleep=false;
+  const phoneTarget=new THREE.WebGLRenderTarget(1,1,{
+    type:THREE.HalfFloatType, depthTexture:new THREE.DepthTexture(1,1),
+  });
   const scene=new THREE.Scene();
   let renderingDepth=false;
   scene.background=new THREE.Color(0x060b12);
   scene.fog=new THREE.FogExp2(0x060b12,.028);
   const camera=new THREE.PerspectiveCamera(40,host.clientWidth/host.clientHeight,.1,90);
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:1.8));
+  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?budget.profile.ratio:1.8));
   renderer.setSize(host.clientWidth,host.clientHeight);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -142,7 +150,16 @@ export function createBotanicalScene(host,callbacks={}) {
     .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );','gl_FragColor = vec4( blendOverlay( base.rgb, color ), mix(1.,.17*exp(-dot(vFloorWorld.xz,vFloorWorld.xz)*.16),uOpenFloor) );');
   reflector.rotation.x=-Math.PI/2;reflector.position.y=-.025;scene.add(reflector);
   const reflectColour=reflector.onBeforeRender;
-  reflector.onBeforeRender=function(renderer,renderScene,...args){if(renderScene.overrideMaterial||renderingDepth)return;reflectColour.call(this,renderer,renderScene,...args);};
+  let lastReflection=-Infinity;
+  reflector.onBeforeRender=function(renderer,renderScene,...args){
+    if(renderScene.overrideMaterial||renderingDepth)return;
+    if(mobile){
+      const now=performance.now();
+      if(now-lastReflection<1000/budget.profile.mirrorHz)return;
+      lastReflection=now;
+    }
+    reflectColour.call(this,renderer,renderScene,...args);
+  };
   const floorMaterial=new THREE.ShaderMaterial({
     uniforms:{uTime:uniforms.uTime,uReflection:{value:.76}},transparent:true,depthWrite:false,
     vertexShader:'varying vec3 vFloor;void main(){vFloor=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -333,27 +350,19 @@ export function createBotanicalScene(host,callbacks={}) {
   const specimenCorners=[];
   for(const x of [specimenBox.min.x,specimenBox.max.x])for(const y of [specimenBox.min.y,specimenBox.max.y])for(const z of [specimenBox.min.z,specimenBox.max.z])specimenCorners.push(new THREE.Vector3(x,y,z));
   const boundsPoint=new THREE.Vector3();
-  let readingElement=null,readingRail=null,homeRail=null;
+  let readingElement=null,readingRail=null;
   const compactLandscape=()=>host.parentElement.classList.contains('is-project-reader') && workspaceTarget && width>700 && width<=960 && height<=520;
   const measureReadingRail=()=>{
-    if(photoSpaceTarget||!readingElement?.isConnected){readingRail=null;return;}
+    if(mobile||photoSpaceTarget||!readingElement?.isConnected){readingRail=null;return;}
     const pane=readingElement.getBoundingClientRect(),hostRect=host.getBoundingClientRect();
-    if(width<=700){
-      const masthead=document.querySelector('.masthead')?.getBoundingClientRect();
-      const top=host.parentElement.classList.contains('is-project-reader')
-        ? Math.max(16,(masthead?.top??hostRect.top+18)-hostRect.top)
-        : Math.max(92,(masthead?.bottom??90)-hostRect.top+12);
-      readingRail={left:width*.07,right:width*.93,top,bottom:pane.top-hostRect.top-20};
-    }else {
-      readingRail={
-        left:pane.right-hostRect.left+40,
-        right:width-Math.max(24,width*.04),
-        top:compactLandscape()?pane.top-hostRect.top:Math.max(100,pane.top-hostRect.top-12),
-        bottom:compactLandscape()?pane.bottom-hostRect.top-10:Math.min(height-105,pane.bottom-hostRect.top+5),
-      };
-    }
+    readingRail={
+      left:pane.right-hostRect.left+40,
+      right:width-Math.max(24,width*.04),
+      top:compactLandscape()?pane.top-hostRect.top:Math.max(100,pane.top-hostRect.top-12),
+      bottom:compactLandscape()?pane.bottom-hostRect.top-10:Math.min(height-105,pane.bottom-hostRect.top+5),
+    };
   };
-  const useReadingRail=()=>readingTarget&&!photoSpaceTarget&&(width>=1000||width<=700||compactLandscape());
+  const useReadingRail=()=>!mobile&&readingTarget&&!photoSpaceTarget&&(width>=1000||compactLandscape());
   const readingObserver=new ResizeObserver(measureReadingRail);
   function specimenBounds(){
     stage.updateWorldMatrix(true,false);
@@ -369,9 +378,7 @@ export function createBotanicalScene(host,callbacks={}) {
   const controller=new AbortController(),eventOptions={signal:controller.signal};
   let cameraMotion=null,framingError=0;
   function cameraPlacement(delta=1/60){
-    const narrow=width<700;
-    // Phone reading/index rails keep the complete specimen proportional;
-    // desktop compositions retain the original scale.
+    const narrow=mobile;
     stage.scale.setScalar(1);
     const selected=depthProfiles[depthVariant];
     const environmentStep=reduced?1:1-Math.exp(-4*delta);
@@ -379,17 +386,19 @@ export function createBotanicalScene(host,callbacks={}) {
     camera.fov=cameraProfile.fov;camera.updateProjectionMatrix();
     // Change the lens without changing the approved plant's apparent size.
     const lensScale=Math.tan(THREE.MathUtils.degToRad(20))/Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-    let distance=(narrow?19.3:Math.max(14.7,12.5/(width/height)))*lensScale/zoom;
+    // Frame the vase just to the right of the vertical phone navigation.
+    const landscape=mobile&&width>height;
+    const phoneDistance=Math.max(8.22/(landscape?.72:.60),5.3/camera.aspect)/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2)));
+    let distance=mobile?phoneDistance:Math.max(14.7,12.5/(width/height))*lensScale/zoom;
     const parallax=depthEnabled?(narrow?.45:cameraProfile.parallax):.22;
     camera.position.set((narrow?.15:cameraProfile.x)+smoothPointer.x*parallax,(narrow?4.15:cameraProfile.y)+smoothPointer.y*parallax*.34,distance);
-    positionTarget.set(.15,narrow?3.65:4.13,0);camera.lookAt(positionTarget);
+    positionTarget.set(mobile?.09:.15,4.13,0);camera.lookAt(positionTarget);
     readingMix=THREE.MathUtils.lerp(readingMix,photoSpaceTarget?0:readingTarget,environmentStep);
     workspaceMix=THREE.MathUtils.lerp(workspaceMix,workspaceTarget,environmentStep);
-    camera.setViewOffset(width,height,((narrow?.1:.035)-readingMix*(narrow?.16:.30+workspaceMix*.10))*width,0,width,height);
-    // Reading views share a real right-hand rail, rather than a percentage
-    // nudge that lets wider branches drift back over the text. On phones the
-    // rail sits above the copy, so neither the full-width text nor model hides.
-    const framingRail=useReadingRail()?readingRail:!readingTarget&&narrow?homeRail:null;
+    if(mobile)camera.setViewOffset(width,height,landscape?-width*.09:-width*.048,landscape?0:height*.075,width,height);
+    else camera.setViewOffset(width,height,(.035-readingMix*(.30+workspaceMix*.10))*width,0,width,height);
+    // Only desktop reading views reserve a right-hand rail for the specimen.
+    const framingRail=useReadingRail()?readingRail:null;
     if(framingRail&&framingRail.right-framingRail.left>100&&framingRail.bottom-framingRail.top>30){
       camera.clearViewOffset();camera.updateMatrixWorld();
       const railWidth=framingRail.right-framingRail.left-10,railHeight=framingRail.bottom-framingRail.top-10;
@@ -397,11 +406,8 @@ export function createBotanicalScene(host,callbacks={}) {
       for(let pass=0;pass<4;pass++){
         const ratio=Math.max((bounds.right-bounds.left)/railWidth,(bounds.bottom-bounds.top)/railHeight);
         if(ratio<=1)break;
-        if(width<=700)stage.scale.multiplyScalar(1/(ratio*1.035));
-        else{
-          distance*=ratio*1.015;
-          camera.position.z=distance;camera.lookAt(positionTarget);camera.updateMatrixWorld();
-        }
+        distance*=ratio*1.015;
+        camera.position.z=distance;camera.lookAt(positionTarget);camera.updateMatrixWorld();
         bounds=specimenBounds();
       }
       const centerX=(bounds.left+bounds.right)/2,centerY=(bounds.top+bounds.bottom)/2;
@@ -436,19 +442,53 @@ export function createBotanicalScene(host,callbacks={}) {
     grain.uniforms.uView.value.copy(smoothPointer);
   }
   function measureGalaxyInterface(){
-    const nav=photoSpaceTarget?null:document.querySelector('.project-index');
-    if(!nav){homeRail=null;galaxy.setQuietRect?.(null);return;}
+    const nav=mobile||photoSpaceTarget?null:document.querySelector('.project-index');
+    if(!nav){galaxy.setQuietRect?.(null);return;}
     const rect=nav.getBoundingClientRect(),hostRect=host.getBoundingClientRect();
-    // Reserve the side opposite the phone index, so switching its alignment
-    // never places the intact specimen over project names.
-    const indexOnRight=rect.left-hostRect.left>width*.3;
-    homeRail=width<=700?{left:indexOnRight?14:rect.right-hostRect.left+12,right:indexOnRight?rect.left-hostRect.left-12:width-14,top:Math.max(rect.top-hostRect.top+20,height*.25),bottom:Math.min(height-125,rect.bottom-hostRect.top+210)}:null;
     galaxy.setQuietRect?.({left:rect.left-hostRect.left-8,top:rect.top-hostRect.top-8,right:rect.right-hostRect.left+8,bottom:rect.bottom-hostRect.top+8,width,height});
   }
-  function resize(){const oldWidth=width,oldHeight=height;width=host.clientWidth;height=host.clientHeight;if(cameraMotion){cameraMotion.x*=width/oldWidth;cameraMotion.y*=height/oldHeight;}camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height);composer.setSize(width,height);measureReadingRail();measureGalaxyInterface();cameraPlacement();}
+  function applyResolution(){
+    const profile=mobile?budget.profile:null;
+    const ratio=Math.min(devicePixelRatio,profile?.ratio??1.8);
+    if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+    renderer.setSize(width,height);
+    if(mobile){
+      phoneTarget.setSize(renderer.domElement.width,renderer.domElement.height);
+    }else{
+      composer.setPixelRatio(ratio);
+      composer.setSize(width,height);
+    }
+    const mirror=reflector.getRenderTarget();
+    const size=profile?.mirror??1024;
+    mirror.samples=mobile?0:4;
+    mirror.setSize(size,size);
+    lastReflection=-Infinity;
+    atmosphere.setDetail(profile,ratio);
+    orbit.setMobile(mobile);
+    galaxy.setPhoneProfile(profile,phoneTarget.depthTexture);
+    host.style.touchAction=mobile?'pan-y pinch-zoom':'';
+  }
+  function resize(){
+    if(!host.clientWidth||!host.clientHeight)return;
+    const oldWidth=width,oldHeight=height;
+    width=host.clientWidth;height=host.clientHeight;
+    if(mobile!==phoneQuery.matches){
+      mobile=phoneQuery.matches;
+      cameraMotion=null;
+      updateVisibility();
+    }else if(cameraMotion&&oldWidth&&oldHeight){
+      cameraMotion.x*=width/oldWidth;cameraMotion.y*=height/oldHeight;
+    }
+    camera.aspect=width/height;
+    applyResolution();
+    measureReadingRail();measureGalaxyInterface();cameraPlacement();
+    invalidateStill();
+  }
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
+  phoneQuery.addEventListener('change',resize,eventOptions);
   let downX=0,downY=0,touchGesture=false,wheelDistance=0,lastNavigation=-Infinity;
   let lastModelHover = -Infinity;
+  let phonePointer=null,axis=null;
   const touchHitOffsets = [[0,0],[-6,0],[6,0],[0,-6],[0,6]];
 
   function hitsSpecimen(event, rect, touchPadding = false) {
@@ -469,7 +509,11 @@ export function createBotanicalScene(host,callbacks={}) {
 
   host.addEventListener('pointerdown', event => {
     modelPress = null;
+    if (mobile&&(!event.isPrimary||mobilePage!=='home')) {
+      phonePointer=null;dragging=false;return;
+    }
     if (photoSpaceTarget || !event.isPrimary || event.button !== 0) return;
+    if(mobile){phonePointer=event.pointerId;axis=null;}
     dragging = true;
     angle = stage.rotation.y;
     manualBaseline = angle - (projectPoses[activeIndex] ?? 0);
@@ -477,12 +521,23 @@ export function createBotanicalScene(host,callbacks={}) {
     touchGesture = event.pointerType === 'touch';
     downX = lastX = event.clientX;
     downY = lastY = event.clientY;
-    if (modelLinkEnabled && hitsSpecimen(event, host.getBoundingClientRect(), touchGesture)) {
+    if (!mobile && modelLinkEnabled && hitsSpecimen(event, host.getBoundingClientRect(), touchGesture)) {
       modelPress = { pointerId: event.pointerId, touch: touchGesture };
     }
     host.setPointerCapture(event.pointerId);
   }, eventOptions);
   host.addEventListener('pointermove',event=>{
+    if(mobile){
+      if(!dragging||phonePointer!==event.pointerId||mobilePage!=='home')return;
+      const dx=event.clientX-downX,dy=event.clientY-downY;
+      if(!axis&&Math.hypot(dx,dy)>=7)axis=Math.abs(dx)>Math.abs(dy)*1.18?'x':'y';
+      if(axis!=='x')return;
+      const turn=(event.clientX-lastX)*.009;
+      angle+=turn;manualBaseline+=turn;lastX=event.clientX;
+      pointer.x=THREE.MathUtils.clamp(dx/width,-1,1);
+      invalidateStill();
+      return;
+    }
     const rect=host.getBoundingClientRect();pointer.x=(event.clientX-rect.left)/width*2-1;pointer.y=-((event.clientY-rect.top)/height*2-1);
     if (modelPress?.pointerId === event.pointerId && Math.hypot(event.clientX - downX, event.clientY - downY) > 9) {
       modelPress = null;
@@ -506,14 +561,27 @@ export function createBotanicalScene(host,callbacks={}) {
     const dx = event.clientX - downX;
     const dy = event.clientY - downY;
     const released = event.type === 'pointerup';
-    if (modelLinkEnabled && released && modelPress?.pointerId === event.pointerId
+    if(mobile){
+      if(event.pointerId!==phonePointer)return;
+      if(!axis&&released&&playing&&Math.hypot(dx,dy)<7){
+        const rect=host.getBoundingClientRect();
+        pointerNdc.set((event.clientX-rect.left)/width*2-1,1-(event.clientY-rect.top)/height*2);
+        raycaster.setFromCamera(pointerNdc,camera);
+        const hit=raycaster.intersectObjects(plant.flowerHeads,true)[0];
+        if(hit){uniforms.uTouch.value.copy(hit.point);uniforms.uTouchTime.value=clock;}
+      }
+      phonePointer=null;
+      pointer.x=0;
+      invalidateStill();
+    }
+    if (!mobile && modelLinkEnabled && released && modelPress?.pointerId === event.pointerId
       && Math.hypot(dx, dy) <= 9
       && host.contains(document.elementFromPoint(event.clientX, event.clientY))
       && hitsSpecimen(event, host.getBoundingClientRect(), modelPress.touch)) {
       callbacks.onReturnHome?.();
     }
     modelPress = null;
-    if (dragging && touchGesture && !readingTarget && released && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+    if (!mobile && dragging && touchGesture && !readingTarget && released && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
       callbacks.onNavigate?.(dx < 0 ? 1 : -1);
     }
     dragging = false;
@@ -523,10 +591,17 @@ export function createBotanicalScene(host,callbacks={}) {
   host.addEventListener('pointerup',release,eventOptions);host.addEventListener('pointercancel',release,eventOptions);
   host.addEventListener('lostpointercapture', event => {
     if (modelPress?.pointerId === event.pointerId) modelPress = null;
+    if (phonePointer===event.pointerId){phonePointer=null;dragging=false;pointer.x=0;}
   }, eventOptions);
   host.addEventListener('pointerleave',event=>{renderer.domElement.style.cursor='';hoveredFlower=null;orbitHovered=false;if(!dragging&&(!event.relatedTarget||!host.parentElement.contains(event.relatedTarget)))pointer={x:0,y:0};},eventOptions);
-  host.addEventListener('wheel',event=>{if(event.ctrlKey||readingTarget)return;event.preventDefault();const now=performance.now();if(now-lastNavigation<1300)return;wheelDistance+=event.deltaY*(event.deltaMode===1?16:1);if(Math.abs(wheelDistance)>55){callbacks.onNavigate?.(Math.sign(wheelDistance));wheelDistance=0;lastNavigation=now;}},{...eventOptions,passive:false});
-  host.addEventListener('keydown',event=>{if(readingTarget)return;if(event.key==='ArrowLeft'){callbacks.onNavigate?.(-1);event.preventDefault();}if(event.key==='ArrowRight'){callbacks.onNavigate?.(1);event.preventDefault();}if(event.key==='Home'){manualBaseline=angle=-.1;rotationVelocity=0;pitch=0;zoom=1;event.preventDefault();}},eventOptions);
+  host.addEventListener('wheel',event=>{if(mobile||event.ctrlKey||readingTarget)return;event.preventDefault();const now=performance.now();if(now-lastNavigation<1300)return;wheelDistance+=event.deltaY*(event.deltaMode===1?16:1);if(Math.abs(wheelDistance)>55){callbacks.onNavigate?.(Math.sign(wheelDistance));wheelDistance=0;lastNavigation=now;}},{...eventOptions,passive:false});
+  host.addEventListener('keydown',event=>{if(readingTarget)return;
+    if(mobile)invalidateStill();
+    if(mobile&&['ArrowLeft','ArrowRight'].includes(event.key)){
+      const turn=event.key==='ArrowLeft'?-.3:.3;
+      angle+=turn;manualBaseline+=turn;event.preventDefault();return;
+    }
+    if(event.key==='ArrowLeft'){callbacks.onNavigate?.(-1);event.preventDefault();}if(event.key==='ArrowRight'){callbacks.onNavigate?.(1);event.preventDefault();}if(event.key==='Home'){manualBaseline=angle=-.1;rotationVelocity=0;pitch=0;zoom=1;event.preventDefault();}},eventOptions);
   function reportAnchors(){
     stage.updateMatrixWorld();const result={};
     for(const [name,anchor] of Object.entries(plant.anchors)){projected.copy(anchor).applyMatrix4(stage.matrixWorld).project(camera);result[name]={x:(projected.x*.5+.5)*width,y:(-.5*projected.y+.5)*height,visible:projected.z<1};}
@@ -553,8 +628,40 @@ export function createBotanicalScene(host,callbacks={}) {
     }
     callbacks.onAnchors?.(result);
   }
+  // Reduced-motion phones repaint only on explicit input or layout changes.
+  function invalidateStill(){
+    if(mobile&&reduced&&frame===null&&!asleep&&!disposed){
+      lastReflection=-Infinity;
+      frame=requestAnimationFrame(animate);
+    }
+  }
+  function updateVisibility(){
+    const offstage=mobile&&mobilePage!=='home';
+    if(document.hidden||offstage){
+      // Let CSS fade the last frame; hand the GPU to the incoming reader.
+      asleep=true;
+      host.dataset.renderState='paused';
+      cancelAnimationFrame(frame);
+    }else{
+      if(asleep||frame===null){
+        asleep=false;
+        previous=performance.now()-16;
+        budget.reset();
+        lastReflection=-Infinity;
+        frame=requestAnimationFrame(animate);
+      }
+      host.dataset.renderState='active';
+    }
+  }
+  document.addEventListener('visibilitychange',updateVisibility,eventOptions);
+  let lastReport=-Infinity;
   function animate(now){
-    if(disposed)return;const delta=Math.min((now-previous)/1000,.12);previous=now;
+    if(disposed||asleep)return;
+    if(mobile&&!reduced&&!firstFrame&&now-previous<14){
+      frame=requestAnimationFrame(animate);return;
+    }
+    const delta=Math.max(0,Math.min((now-previous)/1000,.12));previous=now;
+    if(mobile&&playing&&introProgress===1&&mobilePage==='home'&&budget.sample(now))applyResolution();
     if(introProgress<1){
       if(readingTarget)applyIntroProgress(1);
       else{
@@ -574,7 +681,7 @@ export function createBotanicalScene(host,callbacks={}) {
     else{
       // Exact critically damped spring: retargeting keeps the existing
       // velocity, and the response is independent of the display frame rate.
-      const omega=8,displacement=stage.rotation.y-rotationTarget,impulse=rotationVelocity+omega*displacement,decay=Math.exp(-omega*delta);
+      const omega=mobile&&dragging?24:8,displacement=stage.rotation.y-rotationTarget,impulse=rotationVelocity+omega*displacement,decay=Math.exp(-omega*delta);
       stage.rotation.y=rotationTarget+(displacement+impulse*delta)*decay;
       rotationVelocity=(rotationVelocity-omega*impulse*delta)*decay;
     }
@@ -582,16 +689,39 @@ export function createBotanicalScene(host,callbacks={}) {
     pointerNdc.set(pointer.x,pointer.y);smoothPointer.lerp(pointerNdc,reduced?1:1-Math.exp(-2.75*delta));
     spatial.update(clock);plant.update(clock,playing?.12:0);
     const effectsPlaying=playing&&!document.hidden&&!readingTarget;
-    breath.update(clock,delta,{playing:effectsPlaying,hoveredFlower});
+    breath.update(clock,delta,{playing:effectsPlaying,hoveredFlower,frequency:mobile?budget.profile.breathHz:24});
     atmosphere.update(clock,delta,{playing:effectsPlaying,hoveredFlower});
     orbit.update(clock,delta,{playing:effectsPlaying,hovered:orbitHovered});
     cameraPlacement(delta);
-    galaxy.update(clock,delta,{playing:playing&&!document.hidden,reading:!!readingTarget&&!photoSpaceTarget,subjectScale:stage.scale.y});
-    composer.render();reportAnchors();
-    if(firstFrame){firstFrame=false;callbacks.onReady?.();}frame=requestAnimationFrame(animate);
+    galaxy.update(clock,delta,{playing:playing&&!document.hidden,reading:!!readingTarget&&!photoSpaceTarget,subjectScale:stage.scale.y,focus:bokeh.uniforms.focus.value,gain:introPass.uniforms.uGain.value});
+    if(mobile){
+      renderer.setRenderTarget(phoneTarget);
+      renderer.render(scene,camera);
+      renderer.setRenderTarget(null);
+      galaxy.pass.renderToScreen=true;
+      galaxy.pass.render(renderer,null,phoneTarget);
+      if(reduced||now-lastReport>1000){
+        lastReport=now;
+        host.dataset.modelBounds=JSON.stringify(specimenBounds());
+        host.dataset.galaxy=JSON.stringify(galaxy.stats);
+      }
+    }else{
+      composer.render();reportAnchors();
+    }
+    if(firstFrame){firstFrame=false;callbacks.onReady?.();}
+    frame=mobile&&reduced?null:requestAnimationFrame(animate);
   }
   frame=requestAnimationFrame(animate);
+  document.fonts?.ready.then(invalidateStill);
   return {
+    setMobilePage(page){
+      mobilePage=page;
+      if(mobile&&page!=='home'){
+        phonePointer=null;dragging=false;pointer.x=pointer.y=0;
+        if(introProgress<1)applyIntroProgress(1);
+      }
+      updateVisibility();
+    },
     setMode(mode){
       currentMode=mode;spectralTarget=mode==='spectral'?.9:0;
       iridescenceTarget=mode==='iridescent'?1:0;flowTarget=mode==='flow'?1:0;rippleTarget=mode==='ripple'?1:0;
@@ -600,6 +730,13 @@ export function createBotanicalScene(host,callbacks={}) {
         material.roughness=mode==='iridescent'?(kind==='pot'?.16:.24):material.userData.baseRoughness;
       });
       bloom.strength=mode==='porcelain'?.16:mode==='iridescent'?.28:.36;
+      if(mobile&&reduced){
+        uniforms.uFlow.value=flowTarget;
+        uniforms.uRipple.value=rippleTarget;
+        uniforms.uIridescence.value=iridescenceTarget;
+        uniforms.uSpectral.value=spectralTarget;
+        invalidateStill();
+      }
     },
     setDepth(value){depthEnabled=value;spatial.group.visible=value;bokeh.enabled=value;galaxy.pass.enabled=value;grain.uniforms.uDepth.value=value?1:0;},
     setDepthVariant(value){if(!depthProfiles[value])return;depthVariant=value;spatial.setVariant(value);host.dataset.depthVariant=value;},
@@ -612,6 +749,9 @@ export function createBotanicalScene(host,callbacks={}) {
       modelPress = null;
       renderer.domElement.style.cursor = '';
       if(readingTarget&&introProgress<1)applyIntroProgress(1);
+      // The outer layer fades the complete specimen as one, including its
+      // lettering. Don't reframe or rebuild effects during a phone transition.
+      if(mobile)return;
       syncEffects();
       readingObserver.disconnect();readingElement=value?document.querySelector('.reading-layer.is-current .content-view'):null;
       if(readingElement)readingObserver.observe(readingElement);
@@ -620,7 +760,7 @@ export function createBotanicalScene(host,callbacks={}) {
     },
     setPlaying(value){playing=value;},
     setEffects(value){effectFlags={...effectFlags,...value};syncEffects();},
-    setLanguage(value){orbit.setLanguage(value);measureGalaxyInterface();},
+    setLanguage(value){orbit.setLanguage(value);measureGalaxyInterface();invalidateStill();},
     setProject(project,index){
       accentTarget.set(project.color);
       if(index===activeIndex)return;
@@ -632,7 +772,7 @@ export function createBotanicalScene(host,callbacks={}) {
     },
     reset(){manualBaseline=angle=-.1;rotationVelocity=0;pitch=0;zoom=1;pointer={x:0,y:0};},
     dispose(){
-      disposed=true;cancelAnimationFrame(frame);controller.abort();observer.disconnect();readingObserver.disconnect();galaxy.dispose();breath.dispose();orbit.group.removeFromParent();orbit.dispose();atmosphere.dispose();scene.remove(spatial.group);spatial.dispose();const geometries=new Set(),materialSet=new Set();
+      disposed=true;phoneTarget.dispose();host.style.touchAction='';cancelAnimationFrame(frame);controller.abort();observer.disconnect();readingObserver.disconnect();galaxy.dispose();breath.dispose();orbit.group.removeFromParent();orbit.dispose();atmosphere.dispose();scene.remove(spatial.group);spatial.dispose();const geometries=new Set(),materialSet=new Set();
       scene.traverse(item=>{if(item.geometry)geometries.add(item.geometry);if(item.material)(Array.isArray(item.material)?item.material:[item.material]).forEach(m=>materialSet.add(m));});
       geometries.forEach(g=>g.dispose());materialSet.forEach(m=>m.dispose());reflector.getRenderTarget().dispose();envTarget.dispose();pmrem.dispose();bokeh.dispose();bloom.dispose();grain.dispose();introPass.dispose();composer.dispose();renderer.dispose();host.replaceChildren();
     },

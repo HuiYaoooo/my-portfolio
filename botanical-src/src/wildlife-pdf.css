@@ -38,3 +38,12 @@
 .wildlife-pdf--poster .wildlife-pdf-sheet{position:relative;display:block}
 .wildlife-pdf--poster .wildlife-pdf-sheet canvas,.wildlife-pdf--poster .wildlife-pdf-preview{width:100%;height:auto}
 .wildlife-pdf--poster.is-expanded .wildlife-pdf-window{height:auto;max-height:none;flex:1}
+
+@media (max-width:700px), (max-width:960px) and (pointer:coarse) and (orientation:landscape) {
+  .wildlife-pdf-actions {font-size:12px;letter-spacing:.015em;}
+  .wildlife-pdf-actions :is(a,button) {min-height:44px;}
+  .wildlife-pdf-controls {font-size:13px;letter-spacing:.015em;}
+  .wildlife-pdf-controls button {min-width:44px;min-height:44px;}
+  .wildlife-pdf-turn-zone:active:not(:disabled) {background:#a4c9ff21;}
+  .wildlife-pdf.is-expanded {overscroll-behavior:contain;}
+}

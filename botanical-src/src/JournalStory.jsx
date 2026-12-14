@@ -27,7 +27,7 @@ function dateOf(today,days){
   return [d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('.');
 }
 
-export function JournalStory({project,projects}){
+export function JournalStory({project,projects,mobile=false}){
   const {t, language}=useLanguage();
   const [today]=useState(()=>new Date());
   const [entry,select]=useState(entries[2]);
@@ -38,7 +38,7 @@ export function JournalStory({project,projects}){
   const dismiss=()=>modal.current?.close();
   return <article className="journal-story">
     <header>
-      <p className="ej-label">03 / {project.role}</p>
+      <p className="ej-label">{!mobile&&'03 / '}{project.role}</p>
       <h1>{project.title}</h1>
       <p className="ej-intro">{t('Revisit a feeling, what was happening and one small thing you could do.','回看一种感受，想起当时发生了什么，也给自己留一件可以做的小事。')}</p>
     </header>

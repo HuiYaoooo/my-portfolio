@@ -5,6 +5,7 @@ import habitatMap from './media/wildlife/habitat-map.webp';
 import { FloodplainStory } from './FloodplainStory.jsx';
 import firstBoard from './media/floodplain/board-01.webp';
 import { JournalStory } from './JournalStory.jsx';
+import { InlineDemo } from './InlineDemo.jsx';
 import { HiHiStory } from './HiHiStory.jsx';
 import { WildlifeStory } from './WildlifeStory.jsx';
 import './experience.css';
@@ -20,12 +21,10 @@ function moduleLoader(importModule,exportName){
   return()=>pending??=importModule().then(module=>({default:module[exportName]})).catch(error=>{pending=null;throw error;});
 }
 const loadPdf=moduleLoader(()=>import('./InlinePdf.jsx'),'InlinePdf');
-const loadDemo=moduleLoader(()=>import('./InlineDemo.jsx'),'InlineDemo');
 const loadMap=moduleLoader(()=>import('./ResearchExplorer.jsx'),'ResearchExplorer');
 const loadGallery=moduleLoader(()=>import('./PhotographyGallery.jsx'),'PhotographyGallery');
 const InlinePdf=lazy(loadPdf);
 const WildlifePdf=lazy(moduleLoader(()=>import('./WildlifePdf.jsx'),'InlinePdf'));
-const InlineDemo=lazy(loadDemo);
 const ResearchExplorer=lazy(loadMap);
 const PhotographyGallery=lazy(loadGallery);
 const coverLoads=new Map();
@@ -47,10 +46,9 @@ function warmCover(src){
 export function preloadProjectContent(project){
   const pending=[];
   if(project?.demoKind==='urban')return Promise.allSettled([warmCover(habitatMap)]);
-  if(project?.demoKind==='hihi')return Promise.allSettled([loadDemo(),warmCover('/hihi-demo/assets/hihi/hihi-original-curious.png')]);
+  if(project?.demoKind==='hihi')return Promise.allSettled([warmCover('/hihi-demo/assets/hihi/hihi-original-curious.png')]);
   if(project?.number==='04')return Promise.allSettled([warmCover(firstBoard)]);
   if(project?.pdf)pending.push(loadPdf());
-  if(project?.demoKind!=='urban'&&(project?.demo||project?.demoKind))pending.push(loadDemo());
   if(project?.site)pending.push(loadMap());
   if(project?.gallery)pending.push(loadGallery());
   if(project?.cover)pending.push(warmCover(project.cover));
@@ -95,25 +93,39 @@ function ExperienceSections() {
   </nav>;
 }
 
-export function PortfolioPages({view,project:sourceProject,projects:sourceProjects}) {
+export function PortfolioPages({view,project:sourceProject,projects:sourceProjects, mobile=false, children}) {
   const {language,t}=useLanguage();
   const localProject=work=>language==='zh'?{...work,...projectZh[work.number],...work.zh}:work;
   const project=sourceProject?localProject(sourceProject):null;
+  const paper=mobile && project?.number==='05';
+  const abstract=paper ? t(
+    'How much can a model learn from a language that makes up just 10% of its training data? In a three-language experiment, Dutch and Indonesian each reached about three times the token efficiency of their monolingual baselines.',
+    '如果一种语言只占训练数据的 10%，模型能从中学到多少？在三语实验中，荷兰语和印度尼西亚语的词元使用效率都约为各自单语基线的 3 倍。'
+  ) : project?.summary;
   const projects=sourceProjects.map(localProject);
-  const experienceContent=useMemo(()=>localizeHtml(experienceHtml,language),[language]);
-  const contactContent=useMemo(()=>addContactIcons(localizeHtml(contactHtml,language)),[language]);
+  const experienceContent=useMemo(()=>{
+    if(view!=='experience')return '';
+    const html=localizeHtml(experienceHtml,language);
+    return mobile?html.replace(/># /g,'>'):html;
+  },[language,mobile,view]);
+  const contactContent=useMemo(()=>{
+    if(view!=='contact')return '';
+    const html=addContactIcons(localizeHtml(contactHtml,language));
+    return mobile?html.replace('LET’S CONNECT','Let’s connect'):html;
+  },[language,mobile,view]);
   const workspace=view==='project'&&!project.gallery;
   if(project?.gallery)return <section className="content-view content-view--project content-view--gallery content-view--photo-canvas" aria-label={project.title}>
     <header className="photo-space-heading">
-      <a className="back-to-scene" href="#home">← {t('BACK TO INDEX','返回作品目录')}</a>
+      {!mobile&&<a className="back-to-scene" href="#home">← {t('BACK TO INDEX','返回作品目录')}</a>}
       <h1>{project.fullTitle||project.title}</h1>
     </header>
     <Suspense fallback={<MediaLoading kind="gallery" />}><PhotographyGallery canvasPreview /></Suspense>
   </section>;
   return <section className={`content-view content-view--${view} ${workspace?'content-view--workspace':''} ${project?.gallery?'content-view--gallery':''}`} aria-label={view==='experience'?t('Experience','经历'):view==='contact'?t('Contact','联系方式'):project.title}>
-    <a className="back-to-scene" href="#home">← {t('BACK TO INDEX','返回作品目录')}</a>
+    {!mobile&&<a className="back-to-scene" href="#home">← {t('BACK TO INDEX','返回作品目录')}</a>}
     {view==='experience'&&<>
-      <header className="page-heading"><span className="eyebrow">{t('BACKGROUND / EXPERIENCE','背景 / 经历')}</span><h1>{t('A little about','我的经历')}<br />{t('the work behind it.','与创作实践')}</h1></header>
+      {mobile ? <header className="page-heading"><h1>{t('About Me','关于我')}</h1></header> :
+      <header className="page-heading"><span className="eyebrow">{t('BACKGROUND / EXPERIENCE','背景 / 经历')}</span><h1>{t('A little about','我的经历')}<br />{t('the work behind it.','与创作实践')}</h1></header>}
       <ExperienceSections />
       <div className="existing-content" dangerouslySetInnerHTML={{__html:experienceContent}} />
     </>}
@@ -131,12 +143,13 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
     {project?.demoKind==='hihi'&&<HiHiStory project={project} projects={projects} Demo={InlineDemo}>
       <Suspense fallback={<MediaLoading kind="pdf" project={project}/>}><WildlifePdf src={project.pdf} cover={project.cover} title={project.title} originalApp={project.demo} direction="vertical" initialOpen/></Suspense>
     </HiHiStory>}
-    {project?.demoKind==='mood'&&<JournalStory project={project} projects={projects}/>}
-    {project?.number==='04'&&<FloodplainStory project={project} projects={projects}/>}
+    {project?.demoKind==='mood'&&<JournalStory mobile={mobile} project={project} projects={projects}/>}
+    {project?.number==='04'&&<FloodplainStory mobile={mobile} project={project} projects={projects}/>}
     {view==='project'&&!['01','02','03','04'].includes(project.number)&&<>
-      <header className="page-heading"><span className="eyebrow">{project.number} / {project.category}</span><h1>{project.fullTitle||project.title}</h1>
+      <header className="page-heading"><span className="eyebrow">{!mobile && project.number+' / '}{project.category}</span><h1>{paper?project.title:project.fullTitle||project.title}</h1>
         {project.site&&<a className="project-platform-link" href={project.site} target="_blank" rel="noopener noreferrer"><span>{t('Explore the full platform','打开废塑料探索平台')}</span><svg className="external-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10" /></svg></a>}
-        {project.role&&<p>{project.role}</p>}<p className={`project-overview ${project.gallery?'project-overview--single-line':''}`}>{project.summary}</p></header>
+        {project.role&&<p>{paper?t('Group research project','小组合作研究'):project.role}</p>}
+        <p className="project-overview">{abstract}</p></header>
         {project.pdf&&<div className={`project-workspace ${!project.demo&&!project.demoKind?'project-workspace--document':''}`}>
           <div className="project-pdf-column"><Suspense fallback={<MediaLoading kind="pdf" project={project} />}><InlinePdf src={project.pdf} cover={project.cover} title={project.title} direction={project.pdfDirection} presentation={project.presentation} /></Suspense></div>
           {(project.demo||project.demoKind)&&<aside className="project-demo-column" aria-label={t(`${project.title} app experience`,`${project.title}应用体验`)}>
@@ -147,10 +160,12 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
         {!project.pdf&&project.demo&&<div className="project-demo-solo"><Suspense fallback={<MediaLoading kind="demo" />}><InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} /></Suspense></div>}
         {project.site&&<Suspense fallback={<MediaLoading kind="map" />}><ResearchExplorer /></Suspense>}
       {(project.details?.length>0||project.tables?.length>0)&&<div className="project-narrative" aria-label={t('Project details and results','项目详情与结果')}>
+        {paper&&<section className="project-narrative-section"><h2>{project.fullTitle}</h2><p>{project.summary}</p></section>}
         {project.details?.map(section=><section key={section.heading} className="project-narrative-section"><h2>{section.heading}</h2>{section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}{section.items?.length>0&&<ul>{section.items.map(item=><li key={item}>{item}</li>)}</ul>}</section>)}
         {project.tables?.map(table=><section key={table.title} className="project-result-section"><h2>{table.title}</h2><div className="project-result-scroll" tabIndex={0} role="region" aria-label={table.title}><table><thead><tr>{table.columns.map(column=><th key={column} scope="col">{column}</th>)}</tr></thead><tbody>{table.rows.map((row,index)=><tr key={index}>{row.map((cell,column)=><td key={column}>{cell}</td>)}</tr>)}</tbody></table></div><p className="project-table-caption">{table.caption}</p></section>)}
       </div>}
       <nav className="detail-pagination" aria-label={t('More projects','更多作品')}>{projects.map(work=><a key={work.number} href={work.route}>{work.number} / {work.title}</a>)}</nav>
     </>}
+    {children}
   </section>;
 }

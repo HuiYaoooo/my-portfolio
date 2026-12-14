@@ -1,0 +1,402 @@
+/* The phone layout owns one scrolling surface, below a compact navigation bar.
+   The desktop installation and its reading rail keep their original layout. */
+.observatory.phone {
+  --gutter:clamp(20px, 6vw, 32px);
+  --left:max(var(--gutter),env(safe-area-inset-left));
+  --right:max(var(--gutter),env(safe-area-inset-right));
+  --top:calc(62px + env(safe-area-inset-top));
+  --bottom:max(20px, env(safe-area-inset-bottom));
+  --mist:#a6bdda;
+  --ice:#e3edf9;
+  --ease:cubic-bezier(.2,.74,.22,1);
+  height:100dvh;
+  min-height:0;
+  overflow:clip;
+  --sheet-bg:
+    radial-gradient(ellipse 80% 57% at 106% 15%,#122a4b88,transparent),
+    radial-gradient(ellipse 115% 66% at 5% 93%,#0c1b345e,transparent),#040a14;
+  background:var(--sheet-bg);
+  -webkit-text-size-adjust:100%;
+  color:var(--ice);
+}
+.phone .scene-host {
+  position:absolute; inset:0;
+  height:100%; width:100%;
+  touch-action:pan-y pinch-zoom;
+  transition:opacity .4s var(--ease),transform .46s var(--ease);
+}
+.observatory.phone:not([data-page=home]) .scene-host {
+  opacity:0;pointer-events:none;transform:translate3d(0,-1%,0) scale(.966);transition-duration:.26s,.32s;
+}
+.phone .scene-host canvas {transition:opacity .42s var(--ease)}
+.phone .scene-host:not([data-state=ready]) canvas {opacity:0}
+.phone .phone-bar {
+  position:absolute;
+  z-index:10;
+  inset:0 var(--right) auto var(--left);
+  height:var(--top);
+  padding-top:calc(env(safe-area-inset-top) + 5px);
+  display:grid;align-items:center;
+  grid-template-columns:1fr auto 1fr;
+  font-size:15px;
+  pointer-events:none;
+}
+.phone-bar :is(button,a) {pointer-events:auto}
+.phone-name {font-size:21px;letter-spacing:-.045em;line-height:1.12}
+.phone-name:lang(zh-CN) {letter-spacing:.03em}
+.phone-language {
+  grid-column:3;justify-self:end;
+  display:flex;align-items:center;
+  min-height:44px;padding:0 0 0 10px;gap:9px;
+  color:#94aaca;font-size:13px;
+}
+.phone-language [data-current=true] {color:#f2f7ff}
+.phone-language i,.phone-position i {color:#617693;font-style:normal}
+.phone-back {display:flex;align-items:center;gap:9px;width:max-content;min-height:44px;letter-spacing:-.02em}
+.phone-back svg {width:21px}
+.phone-position {font-variant-numeric:tabular-nums;color:var(--mist);font-size:13px}
+.phone-position i {margin-inline:9px}
+/* Lower-left type keeps the flower clear at the centre and leaves the
+   three material controls near the right thumb. */
+.phone-home {
+  position:absolute;z-index:2;
+  inset:auto 0 0;
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:5dvh var(--right) calc(var(--bottom) + 3dvh) var(--left);
+  background:linear-gradient(transparent,#02071442 45%,#030914a6 105%);
+  pointer-events:none;
+  transition:opacity .38s var(--ease),transform .45s var(--ease),visibility 0s;
+}
+.phone-home[aria-hidden=true] {
+  visibility:hidden;opacity:0;transform:translate3d(-12px,0,0);
+  transition-duration:.17s,.24s,0s;transition-delay:0s,0s,.18s;
+}
+.phone-primary {display:grid;justify-items:start;order:-1}
+.phone-primary a {
+  display:flex;align-items:center;
+  min-height:clamp(44px,5.85dvh,60px);min-width:72px;
+  color:#d6e5fb;
+  font-size:clamp(24px,min(8.2vw,4dvh),37px);
+  font-weight:400;line-height:1.08;letter-spacing:-.055em;
+  transform-origin:left center;
+  pointer-events:auto;
+}
+.phone-primary a:first-child {color:#f3f7ff}
+.phone-materials {display:flex;justify-content:center;margin-right:-14px}
+.phone-materials button {display:grid;place-items:center;width:44px;height:44px;padding:0;pointer-events:auto}
+.phone-materials span {
+  width:5px;height:5px;border-radius:50%;background:#7b98bf;
+  transition:scale .28s,background .32s,box-shadow .32s;
+}
+.phone-materials [aria-pressed=true] span {background:#e7f5ff;scale:1.3;box-shadow:0 0 10px #80bbff}
+.phone .phone-index,
+.observatory.phone .reading-layer.is-current > .content-view:not(.content-view--photo-canvas) {
+  position:absolute;z-index:4;inset:var(--top) 0 0;
+  width:100%;max-width:none;
+  margin:0;
+  padding:clamp(18px,3dvh,32px) var(--right) calc(40px + var(--bottom)) var(--left);
+  overflow:auto;
+  overscroll-behavior-y:contain;
+  scrollbar-width:none;
+  background:none;
+}
+.phone .phone-index {padding-bottom:var(--bottom)}
+.phone .phone-index h1,
+.phone .content-view--experience .page-heading h1,
+.phone .contact-content h2 {
+  margin:0;color:var(--ice);
+  font:400 clamp(46px,13.5vw,62px)/1.04 var(--font-ui);
+  letter-spacing:-.06em;
+}
+.phone-index sup {
+  display:inline-block;vertical-align:top;margin:5px 0 0 10px;
+  color:var(--mist);font-size:14px;line-height:1.2;letter-spacing:.015em;
+}
+.phone-index section {margin-top:clamp(21px,3.8dvh,40px)}
+.phone-index section:first-of-type {margin-top:clamp(28px,5dvh,54px)}
+.phone-index h2 {
+  margin:0 0 6px;padding-left:37px;color:#9bb8dc;
+  font-size:12px;font-weight:500;letter-spacing:.075em;
+  line-height:1.4;text-transform:uppercase;
+}
+.phone-index a {
+  display:grid;grid-template-columns:37px minmax(0,1fr);
+  align-items:baseline;
+  padding:9px 0;
+  min-height:46px;
+  font:400 clamp(22px,6.85vw,32px)/1.18 var(--font-ui);
+  letter-spacing:-.045em;
+  color:#deebfe;
+}
+.phone-index a span {
+  color:#859fc3;
+  line-height:1;letter-spacing:0;
+  font-variant-numeric:tabular-nums;
+  font-size:13px;
+}
+.phone-index a[data-last] {color:white}
+.phone-index a[data-last] span {color:#cae8ff;text-shadow:0 0 8px #258fff}
+.phone :is(.phone-primary a,.phone-back,.phone-language,.phone-index a,.phone-next) {
+  transition:color .24s,opacity .24s;
+}
+.phone :is(.phone-primary a,.phone-back,.phone-language,.phone-index a,.phone-next):active {
+  color:#fff;opacity:.78;transition-duration:55ms;
+}
+.phone-index a,.phone-next,.phone-back {transform-origin:left center}
+@media (hover:hover) {
+  .phone-primary a:hover,.phone-index a:hover {color:white}
+  .phone-primary:has(a:hover) a:not(:hover) {opacity:.64}
+}
+.phone .phone-index a:focus:not(:focus-visible),.phone-back:focus:not(:focus-visible){outline:none}
+.phone .phone-index a:focus-visible {outline-offset:0}
+.phone .detail-pagination,.phone .external-arrow {display:none}
+.phone-next {display:block;margin:58px 0 0;padding:14px 0}
+.phone-next>span {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.phone-next>span:first-child {color:var(--mist);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.phone-next>span:last-child {margin-top:14px;color:var(--ice);font-size:clamp(24px,7vw,32px);line-height:1.15;letter-spacing:-.04em}
+.phone-next svg {flex:none}
+
+/* Reading rhythm, with space for drawings and no fixed bottom controls. */
+.phone .content-view--experience .page-heading {margin:0 0 21px}
+.phone .content-view .page-heading .eyebrow {font-size:12px;color:var(--mist);letter-spacing:.04em}
+.phone .content-view--project .page-heading h1,
+.phone .wildlife-heading h1,.phone .fp-head h1,.phone .journal-story h1 {
+  font-size:clamp(34px,9.6vw,46px);font-weight:400;line-height:1.08;
+  letter-spacing:-.05em;color:#edf4ff;text-wrap:balance;
+}
+.phone .content-view--project .page-heading h1 {margin:12px 0 18px;font-size:clamp(29px,8vw,38px)}
+.phone .wildlife-heading h1 {font-size:clamp(37px,10.6vw,49px)}
+.phone .journal-story h1 {margin:10px 0 15px}
+.phone .hh-copy header>.hh-label {display:none}
+.phone .hh-wordmark {margin-top:0;margin-bottom:18px}
+.phone .hh-phases {margin-top:18px}
+.phone .hh-phases button {gap:4px;font-size:15px}
+.phone .hh-tools {font-size:14px}
+.phone .hh-activate {align-items:center}
+.phone .hh-device .inline-demo-status {left:4%;right:4%;top:38%;font-size:15px;line-height:1.45;color:#bed3ed}
+.phone .inline-demo-status :is(a,button) {display:inline-flex;align-items:center;min-height:44px;padding:0 10px;margin:0;color:#ffc998;font-size:15px;letter-spacing:0}
+.phone .hh-activate span {transition:color .22s,background-color .22s}
+.phone .hh-activate:active span {background-color:#283c55}
+.phone .hh-description {display:grid}
+.phone .hh-description>div {grid-area:1 / 1}
+.phone .hh-description>div[hidden] {display:block;visibility:hidden;animation:none}
+.phone .hh-activate span {padding:10px 16px;font-size:15px}
+.phone .content-view--project .page-heading>p:not(.project-overview),
+.phone .wildlife-byline,.phone .fp-byline {font-size:14px;line-height:1.55;color:var(--mist)}
+.phone .wildlife-byline {margin:8px 0}
+.phone .wildlife-byline a {display:inline-flex;min-height:44px;align-items:center}
+.phone .wildlife-heading>p {margin-top:5px}
+.phone .content-view--project .project-overview,
+.phone .project-narrative,.phone .ej-intro,.phone .hh-description,
+.phone .wildlife-story :is(.wildlife-heading,.wildlife-chapter,.wildlife-other,.wildlife-practice)>p,
+.phone .wildlife-map>div>p,
+.phone .contact-intro {
+  font-size:16px;line-height:1.62;color:#bccfe6;text-wrap:pretty;
+}
+.phone :is(.wildlife-shortcuts,.urban-launch) button {min-height:44px}
+.phone .wildlife-map {margin-top:34px}
+.phone .wildlife-story .wildlife-source {font-size:12px;letter-spacing:.06em}
+.phone .wildlife-story .wildlife-map figure {max-width:none}
+.phone .wildlife-story .wildlife-map img,.phone .fp-board .fp-surface {
+  width:calc(100% + var(--left) + var(--right));
+  margin-left:calc(-1 * var(--left));
+}
+.phone .wildlife-story .wildlife-map img {max-width:none}
+.phone .wildlife-map figcaption {font-size:14px}
+.phone .fp-head .fp-links {
+  display:flex;justify-content:space-between;align-items:start;
+  gap:6px;margin:22px 0 26px;
+}
+.phone .fp-links :is(button,a) {min-height:44px;line-height:1.35;text-align:left;padding:0;font-size:clamp(12px,3.5vw,15px)}
+.phone .fp-links a {margin:0;align-items:flex-start;line-height:24px}
+.phone .fp-links small {display:block;margin:3px 0 0;font-size:12px}
+.phone .fp-board h2 {margin-bottom:18px;font-size:18px;font-weight:450}
+.phone .fp-board+.fp-board {margin-top:42px}
+.phone .project-result-scroll table {font-size:13px}
+.phone .project-narrative .project-table-caption {font-size:13px;color:var(--mist)}
+.phone .research-explorer-controls select {font-size:16px;min-height:44px}
+.phone .research-partner-list button {min-height:44px}
+.phone .research-map-display-note span {display:none}
+.phone .reading-layer.is-current>.content-view--photo-canvas {
+  --photo-space-top:calc(var(--top) + 12px);
+  --photo-space-inset:var(--gutter);
+}
+.phone .photo-space-heading h1 {font-size:clamp(26px,7.5vw,36px)}
+.phone .content-view--photo-canvas .photography-city-filter {
+  display:flex;flex-wrap:wrap;gap:0 14px;
+  top:calc(var(--photo-space-top) + 41px);
+}
+.phone .content-view--photo-canvas .photography-city-filter button {min-height:40px;font-size:13px}
+.phone .photo-space-controls {bottom:var(--bottom);gap:8px;line-height:1.5;font-size:12px}
+.phone .photo-space-controls button {min-width:44px;min-height:44px}
+
+/* About and Contact are first-level pages too. */
+.observatory.phone .content-view--experience .resume-sections {
+  display:flex;justify-content:space-between;gap:12px;
+  overflow:auto;scrollbar-width:none;
+  font-size:clamp(12px,3.25vw,15px);
+  text-transform:none;letter-spacing:-.01em;
+  background:#050e1bf2;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.observatory.phone .content-view--experience .resume-sections a {
+  flex:none;min-width:fit-content;width:auto;min-height:46px;padding:0;
+  color:var(--mist);
+}
+.observatory.phone .resume-sections a[aria-current] span {color:#fff}
+.phone .content-view--experience .resume-group {scroll-margin-top:66px;margin:0 0 56px}
+.phone .content-view--experience .resume-group h3 {font-size:25px;line-height:1.2;letter-spacing:-.035em}
+.phone .content-view--experience .resume-row strong {font-size:17px;font-weight:450;line-height:1.4}
+.phone .content-view--experience .resume-row > span {font-size:15px;line-height:1.5}
+.observatory.phone .content-view--experience .resume-row {margin:0 0 28px}
+.observatory.phone .content-view--experience .resume-row time {font-size:13px;line-height:1.6;color:#9db6d6}
+.observatory.phone .content-view--experience .internship-highlights p,
+.observatory.phone .content-view--experience .entrepreneur-entry >p {
+  font-size:16px;line-height:1.64;color:#b3c6e1;
+}
+.phone .contact-content h2 {text-transform:none;letter-spacing:-.05em;font-size:clamp(34px,9.35vw,50px)}
+.phone .contact-content .contact-grid {gap:34px}
+.phone .contact-content .contact-card h3 {font-size:23px;margin-bottom:20px;color:var(--ice)}
+.phone .contact-content .contact-card dl>div {margin:0 0 18px}
+.phone .contact-content .contact-card dt {font-size:13px;letter-spacing:0;text-transform:none}
+.phone .contact-content .contact-card dd {font-size:17px;margin:0 0 0 30px;line-height:1.5}
+.phone .contact-content dd a {display:flex;width:fit-content;align-items:center;min-height:44px}
+.phone .contact-content .contact-intro {margin:18px 0 36px}
+.phone .contact-information {padding-bottom:0}
+.phone .contact-information :is(p,a) {font-size:13px;line-height:1.6}
+.phone :lang(zh-CN):is(h1,h2,h3,.phone-primary a,.phone-index a,.phone-next>span:last-child) {letter-spacing:0;line-height:1.22}
+.phone .phone-index a:lang(zh-CN) {font-size:clamp(21px,6vw,28px)}
+@media(max-height:690px) {
+  .phone .phone-index {padding-top:10px}
+  .phone-index section,.phone-index section:first-of-type {margin-top:20px}
+  .phone-index h2 {margin-bottom:2px}
+  .phone-index a {min-height:44px;padding:7px 0}
+  .phone-home {padding-bottom:var(--bottom);gap:4px}
+}
+@media(orientation:landscape) {
+  .phone.observatory {--top:calc(50px + env(safe-area-inset-top));--bottom:max(10px,env(safe-area-inset-bottom))}
+  .phone-home {inset:var(--top) 0 var(--bottom);padding:0 var(--right) 0 var(--left);background:none}
+  .phone-primary {align-self:center}
+  .phone-primary a {font-size:clamp(23px,4.2vw,34px)}
+  .phone .phone-index {display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-content:start;padding-top:0}
+  .phone-index section,.phone-index section:first-of-type {margin-top:18px}
+  .phone-index h1 {grid-column:1 / -1;font-size:34px}
+  .phone-index a {font-size:22px}
+  .phone-index h2 {font-size:11px}
+}
+/* The reader moves over a slower index. Both are opaque during the push,
+   so there are no ghost titles or blank frames while the next demo loads. */
+.phone-sheet {
+  position:absolute;inset:0;z-index:4;
+  overflow:clip;
+  background:var(--sheet-bg);
+}
+.phone-sheet[data-exit] {z-index:3;pointer-events:none}
+.phone .reading-layer.is-current > .content-view {animation:none}
+.phone[data-direction=back] .phone-sheet[data-exit] {z-index:5}
+@media(prefers-reduced-motion:no-preference){
+  .phone {--glide:.396s cubic-bezier(.25,.74,.16,1)}
+  .phone .phone-sheet {animation:phone-open .42s var(--ease)}
+  .phone[data-direction=forward] .phone-sheet {animation:phone-push var(--glide)}
+  .phone[data-direction=forward] .phone-sheet[data-exit] {animation:phone-recede var(--glide) forwards}
+  .phone[data-direction=back] .phone-sheet {animation:phone-restore var(--glide)}
+  .phone[data-direction=back] .phone-sheet[data-exit] {animation:phone-pop var(--glide) forwards}
+  .phone[data-direction=next] .phone-sheet {animation:phone-next .41s cubic-bezier(.24,.75,.18,1)}
+  .phone[data-direction=next] .phone-sheet[data-exit] {animation:phone-up .41s var(--ease) forwards}
+  .phone[data-direction=home] .phone-sheet[data-exit] {animation:phone-close .26s ease-out forwards}
+  .phone:is([data-direction=open],[data-direction=initial]) .phone-index section {
+    animation:phone-section .36s calc(var(--group) * 29ms + 36ms) var(--ease) backwards;
+  }
+  .phone-bar :is(.phone-name,.phone-back,.phone-position) {animation:phone-section .34s var(--ease)}
+  .phone-home:not([aria-hidden=true]) .phone-primary a {
+    animation:phone-section .42s var(--ease) var(--delay,0ms) backwards;
+  }
+  .phone-primary a:nth-child(2) {--delay:48ms}
+  .phone-primary a:nth-child(3) {--delay:88ms}
+  @keyframes phone-open {
+    from {opacity:0;transform:translate3d(0,16px,0)}
+    to {opacity:1;transform:none}
+  }
+  @keyframes phone-close {
+    to {opacity:0;transform:translate3d(0,16px,0)}
+  }
+  @keyframes phone-push {from {transform:translate3d(100%,0,0)}}
+  @keyframes phone-pop {to {transform:translate3d(100%,0,0)}}
+  @keyframes phone-recede {to {transform:translate3d(-21%,0,0);opacity:.44}}
+  @keyframes phone-restore {from {transform:translate3d(-21%,0,0);opacity:.44}}
+  @keyframes phone-next {from {transform:translate3d(0,100%,0)}}
+  @keyframes phone-up {to {opacity:.38}}
+  @keyframes phone-section {
+    from {opacity:.24;transform:translate3d(0,8px,0)}
+    to {opacity:1;transform:none}
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .phone :is(.phone-home,.scene-host,.scene-host canvas,.phone-materials span,.phone-primary a,.phone-index a) {transition:none}
+  .phone [data-exit] {display:none}
+}
+
+/* Reuse a single frame of the original Pegasus shader under the readers.
+   No second WebGL context, no running screen-space effects below the type. */
+.phone::before,.phone-sheet::before {
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:url('./media/mobile-sky.webp') 50% 48% / cover no-repeat;
+  opacity:.105;
+}
+.phone::before {opacity:.5}
+.phone-sheet[data-view=work]::before {
+  background-position:left 52% top 65%;
+  background-size:auto 148%;
+  mask-image:linear-gradient(82deg, #0002, #0005 68%, #000b);
+  opacity:.95;
+}
+.phone-sheet[data-gallery]::before {opacity:.26}
+.phone .scene-host[data-state=unavailable] {
+  background:url('./media/mobile-still.webp') center / contain no-repeat;
+}
+.phone .scene-host[data-state=unavailable] canvas {display:none}
+.phone .content-view--contact .contact-content h2 {font-size:clamp(40px,12vw,56px)}
+.phone .research-explorer-controls {display:grid;grid-template-columns:1.45fr 1fr;gap:10px 20px}
+.phone .research-explorer-controls label {min-width:0;gap:0}
+.phone .research-explorer-controls label select {min-width:0;width:100%;padding-right:0}
+.phone .research-explorer-controls label>span,.phone .research-explorer-readout p {font-size:11px;color:#aec9ed;letter-spacing:.04em}
+.phone .research-explorer-controls p {grid-column:1 / -1}
+.phone .research-explorer-controls p,.phone .research-explorer-controls p span,
+.phone .research-explorer-readout small,.phone .research-map-display-note,
+.phone .research-explorer-footer p {font-size:12px;color:#98b4d4}
+.phone .research-partner-list button,.phone .research-partner-list button>span:last-child {font-size:14px}
+.phone .research-selected-nodes text {font-size:30px}
+.phone .content-view--photo-canvas .photography-city-filter {
+  width:100%;justify-content:space-between;gap:4px;
+  flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+}
+.phone .content-view--photo-canvas .photography-city-filter button {
+  flex:none;min-height:44px;padding:0;
+  font-size:clamp(12px,3.3vw,15px);letter-spacing:-.025em;
+}
+.phone .photography-city-filter button:not(:first-child) span {display:none}
+.phone .photography-city-filter button:first-child span {font-size:11px}
+.phone .photo-space-heading,.phone .photo-space-controls {text-shadow:none}
+.phone :is(.photo-space-heading,.photography-city-filter):has(~ .photo-space[data-focused]),
+.phone .content-view--photo-canvas:has(.photo-space[data-focused]) .photo-space-heading {opacity:0;visibility:hidden}
+.phone .content-view--photo-canvas:has(.photo-space[data-focused]) .photography-city-filter button {pointer-events:none}
+@media (max-width:355px) {
+  .phone .content-view--photo-canvas .photography-city-filter button:first-child span {display:none}
+  .phone .content-view--photo-canvas .photography-city-filter {max-width:none}
+  .phone .fp-head .fp-links {gap:4px}
+  .phone .content-view--experience .resume-sections {gap:9px}
+}
+
+/* Keep the seventh entry within reach even on a short portrait screen. */
+@media (orientation:portrait) and (max-height:600px) {
+  .phone .phone-index {padding-block:6px max(9px,env(safe-area-inset-bottom))}
+  .phone .phone-index h1 {font-size:38px}
+  .phone-index section,.phone-index section:first-of-type {margin-top:15px}
+  .phone-index h2 {margin-bottom:1px}
+}
+@media (orientation:landscape) {
+  .phone-sheet[data-view=work]::before {background-size:cover;background-position:50% 46%;opacity:.42}
+  .phone .phone-index {grid-template-rows:auto auto auto;grid-auto-flow:column}
+  .phone .phone-index h1 {font-size:30px}
+  .phone .phone-index a {font-size:clamp(18px,3.25vw,22px);padding-block:6px}
+  .phone-index section,.phone-index section:first-of-type {margin-top:12px}
+}

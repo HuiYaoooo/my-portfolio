@@ -1,4 +1,4 @@
-import {Suspense, useRef, useState} from 'react';
+import {useRef, useState} from 'react';
 import {useLanguage} from './i18n.jsx';
 import {ExternalArrow} from './ExternalArrow.jsx';
 import './hihi-story.css';
@@ -31,7 +31,18 @@ export function HiHiStory({project,projects,Demo,children}){
   const [documentOpen,setDocumentOpen]=useState(false);
   const tabs=useRef(null);
   const stage=stages.find(s=>s.id===current)||stages[0];
-  const moveTo=node=>node?.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  function moveTo(node,block='start'){
+    if (!node) return;
+    const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+    const reader=node.closest('.phone .content-view');
+    if(!reader) return node.scrollIntoView({block,behavior});
+    // Limit scrolling to this reader: a preview may itself be inside a scaled iframe.
+    const visible=reader.getBoundingClientRect(), target=node.getBoundingClientRect();
+    const room=visible.height-target.height;
+    const gap=block==='center' ? Math.max(0,room/2) : 8;
+    const delta=target.top-visible.top-gap;
+    if(Math.abs(delta)>1)reader.scrollBy({top:delta,behavior});
+  }
   function choose(id){
     setCurrent(id);
     setRequest(req=>({id,rev:req.rev+1}));
@@ -54,7 +65,7 @@ export function HiHiStory({project,projects,Demo,children}){
             onClick={()=>choose(s.id)}><StageIcon id={s.id}/>{t(...s.name)}</button>)}
         </div>
         <div className="hh-description" aria-live="polite" aria-atomic="true">
-          <div key={stage.id}><h2>{t(...stage.heading)}</h2><p>{t(...stage.note)}</p></div>
+          {stages.map(s=><div key={s.id} hidden={stage!==s}><h2>{t(...s.heading)}</h2><p>{t(...s.note)}</p></div>)}
         </div>
         <small className="hh-privacy">{t('Sample replies · Records stay in this preview','模拟对话 · 记录仅在本次预览中保留')}</small>
         <button type="button" className="hh-read" onClick={()=>{
@@ -64,14 +75,12 @@ export function HiHiStory({project,projects,Demo,children}){
       </div>
       <div className="hh-experience">
         <div className="hh-device">
-          <Suspense fallback={<p role="status">{t('Loading HiHi…','正在载入 HiHi…')}</p>}>
-            <Demo title={t('HiHi interactive demo','HiHi 交互演示')} src={project.demo} kind="hihi"
+          <Demo title={t('HiHi interactive demo','HiHi 交互演示')} src={project.demo} kind="hihi"
               phase={request.id} phaseRevision={request.rev} onPhaseChange={setCurrent}/>
-          </Suspense>
           {!interactive&&<button className="hh-activate" onClick={event=>{
             const device=event.currentTarget.closest('.hh-experience');
             setInteractive(true);
-            device.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+            moveTo(device,'center');
           }}>
             <span>{t('Tap to try HiHi','轻点体验 HiHi')}</span></button>}
         </div>

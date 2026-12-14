@@ -5,7 +5,7 @@ import { useLanguage } from './i18n.jsx';
 import './photography.css';
 import { PhotoCanvas } from './PhotoCanvas.jsx';
 
-const photoUrl = path => new URL(path, 'https://yaohui.me/').href;
+const photoUrl = path => new URL(path, location.origin).href;
 const cities = Object.entries(manifest.cityCounts).map(([id, count]) => ({
   id, count, name: manifest.photos.find(photo => photo.city === id).cityEn, nameZh: manifest.photos.find(photo => photo.city === id).cityZh,
 }));

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useMobileMedia } from './useMobileMedia.js';
+import { bindBoardGestures } from './boardGestures.js';
 import { useLanguage } from './i18n.jsx';
 import { ExternalArrow } from './ExternalArrow.jsx';
 import water from './media/floodplain/water-section.webp';
@@ -50,13 +52,28 @@ function pointOnImage(event) {
 function Drawing({id,zoom,children}) {
   const {t}=useLanguage();
   const {src,small,smallWidth,size,label,alt,width,height,page}=drawings[id];
-  return <figure className="fp-drawing">
+  const mobile=useMobileMedia();
+  const surface=useRef(null);
+  const [near,setNear]=useState(page===1);
+  useEffect(()=>{
+    if(!mobile||near)return;
+    if(!('IntersectionObserver' in window)){setNear(true);return;}
+    // Browser lazy-loading thresholds can fetch nearly all thirteen sheets on
+    // a phone. Reserve the space and fetch just one board beyond the reader.
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting)){setNear(true);observer.disconnect();}
+    },{root:surface.current.closest('.content-view'),rootMargin:'240px 0px'});
+    observer.observe(surface.current);
+    return ()=>observer.disconnect();
+  },[mobile,near]);
+  return <figure className="fp-drawing" ref={surface}>
     <div className="fp-surface">
-      <button className="fp-image" type="button" onClick={event=>zoom({id,point:pointOnImage(event)})}
+      <button className="fp-image" style={mobile?{aspectRatio:width/height}:undefined} type="button" onClick={event=>zoom({id,point:pointOnImage(event)})}
         aria-label={t('Enlarge ','放大')+t(...label)} aria-haspopup="dialog">
-        <img src={small||src} srcSet={small&&small+' '+smallWidth+'w, '+src+' '+width+'w'}
+        {(!mobile||near)&&<img src={small||src} srcSet={small&&small+' '+smallWidth+'w, '+src+' '+width+'w'}
           sizes={size&&'(max-width:860px) 90vw, '+size} width={width} height={height}
-          alt={t(...alt)} loading={page===1?'eager':'lazy'}/>
+          alt={t(...alt)} loading={mobile||page===1?'eager':'lazy'}
+          decoding={mobile?'async':undefined} fetchPriority={mobile&&page===1?'high':undefined}/>}
       </button>
       {children}
     </div>
@@ -69,15 +86,23 @@ function Drawing({id,zoom,children}) {
 function DrawingView({id,point=[.5,.5],close,pdf}) {
   const {t}=useLanguage();
   const dialog=useRef(null), scroll=useRef(null), layer=useRef(null), pan=useRef(null);
+  const mobile=useMobileMedia();
+  const gestures=useRef(null);
   const [full,setFull]=useState(true);
   const [failed,setFailed]=useState(false);
   const {src,label,alt,width,height,page}=drawings[id];
   useEffect(()=>{
     const node=dialog.current;
     node.showModal();
-    center(...point);
     return ()=>node.close();
   },[]);
+  useEffect(()=>{
+    if(!mobile){center(...point);return;}
+    const node=scroll.current;
+    node.scrollTo(0,0);
+    gestures.current=bindBoardGestures(node,width/height,point,setFull);
+    return ()=>{gestures.current.dispose();gestures.current=null;};
+  },[mobile]);
   useEffect(()=>{
     if(!page)return;
     let cancelled=false, job;
@@ -85,7 +110,7 @@ function DrawingView({id,point=[.5,.5],close,pdf}) {
     async function enhance(){
       const {renderBoard}=await import('./WildlifePdf.jsx');
       if(cancelled)return;
-      job=await renderBoard(pdf,page,window.innerWidth<=700?4200:5100);
+      job=await renderBoard(pdf,page,mobile?4200:5100);
       if(cancelled)job.cancel();
       const frame=await job.promise;
       if(!cancelled&&frame)target.appendChild(frame.canvas);
@@ -98,6 +123,7 @@ function DrawingView({id,point=[.5,.5],close,pdf}) {
     if(node)node.scrollTo(x*node.scrollWidth-node.clientWidth/2,y*node.scrollHeight-node.clientHeight/2);
   }
   function resize(x=.5,y=.5) {
+    if(gestures.current){gestures.current.toggle();return;}
     setFull(!full);
     if(!full)requestAnimationFrame(()=>center(x,y));
   }
@@ -123,8 +149,8 @@ function DrawingView({id,point=[.5,.5],close,pdf}) {
     {failed&&<a href={pdf+'#page='+page} target="_blank" rel="noreferrer">{t('Preview only. Open original PDF','当前为预览图。打开原始 PDF')}</a>}
     <div className="fp-scroll" ref={scroll} data-full={full} tabIndex={0}>
       <div className="fp-zoomed" style={{'--ratio':width/height}}
-        onPointerDown={start} onPointerMove={move}
-        onClick={event=>{if(!pan.current?.dragged)resize(...pointOnImage(event));}}>
+        onPointerDown={mobile?undefined:start} onPointerMove={mobile?undefined:move}
+        onClick={mobile?undefined:event=>{if(!pan.current?.dragged)resize(...pointOnImage(event));}}>
         <img src={src} alt={t(...alt)} draggable="false"/>
         {page&&<div ref={layer} aria-hidden="true"/>}
       </div>
@@ -132,7 +158,7 @@ function DrawingView({id,point=[.5,.5],close,pdf}) {
   </dialog>;
 }
 
-export function FloodplainStory({project,projects}) {
+export function FloodplainStory({project,projects,mobile=false}) {
   const {t}=useLanguage();
   const [site,setSite]=useState(0);
   const [zoom,setZoom]=useState(null);
@@ -145,7 +171,7 @@ export function FloodplainStory({project,projects}) {
 
   return <article className="floodplain-story">
     <header className="fp-head">
-      <div className="fp-place">{project.number} / {t('San Simon, Philippines','菲律宾 · San Simon')}</div>
+      <div className="fp-place">{!mobile&&project.number+' / '}{t('San Simon, Philippines','菲律宾 · San Simon')}</div>
       <h1>{project.title}</h1>
       <div className="fp-byline">{project.role}</div>
       <div className="fp-links">

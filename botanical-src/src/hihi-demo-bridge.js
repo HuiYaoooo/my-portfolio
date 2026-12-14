@@ -27,6 +27,7 @@ function sampleReply({session,messages}) {
 }
 
 function localMeals(win){
+  const doc=win.document;
   const fetch=win.fetch;
   const meals=[];
   let current;
@@ -73,7 +74,7 @@ function localMeals(win){
     return new Response(null,{status:404});
   };
   return ()=>{
-    win.document.removeEventListener('click',startFresh,true);
+    doc.removeEventListener('click',startFresh,true);
     releasePhoto(current);
     meals.forEach(releasePhoto);
     win.fetch=fetch;

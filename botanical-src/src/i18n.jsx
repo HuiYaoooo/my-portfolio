@@ -2,8 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 const LanguageContext=createContext({language:'en',setLanguage:()=>{},t:english=>english});
 
-export function LanguageProvider({children}) {
-  const [language,setLanguage]=useState('en');
+export function LanguageProvider({children,initialLanguage='en'}) {
+  const [language,setLanguage]=useState(initialLanguage);
   const t=useCallback((english,chinese)=>language==='zh'?(chinese??english):english,[language]);
   useEffect(()=>{
     document.documentElement.lang=language==='zh'?'zh-CN':'en';

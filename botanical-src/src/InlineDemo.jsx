@@ -55,6 +55,13 @@ export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi', pha
   const setStatus = next => {
     if (currentFrameKey.current === frameKey) setLoadState({ key: frameKey, status: next });
   };
+  // The iframe load event can be delayed indefinitely on a lost connection.
+  // Start the timeout on mount and keep the rest of the project readable.
+  useEffect(() => {
+    if (status !== 'loading') return;
+    const timer = window.setTimeout(() => setStatus('unavailable'), 9000);
+    return () => window.clearTimeout(timer);
+  }, [frameKey, status]);
 
   useEffect(() => {
     if (guided) mealPreview.current?.go(phase, phaseRevision);
@@ -70,24 +77,26 @@ export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi', pha
   }, []);
 
   useEffect(() => {
-    // StrictMode replays effects while the iframe remains mounted. Cancelling
-    // its pending observer at that point can strand an already loaded document.
+    if (status === 'external' || status === 'unavailable') frameCleanup.current();
     return () => { if (!iframe.current) frameCleanup.current(); };
-  }, []);
+  }, [status]);
 
-  function prepareDemo() {
+  function prepareDemo(event) {
+    if (event.currentTarget !== iframe.current) return;
     frameCleanup.current();
     let doc;
     try { doc = iframe.current?.contentDocument; }
     catch { setStatus('external'); return; }
-    if (!doc) { setStatus('external'); return; }
+    if (!doc || !doc.head || !doc.body || !doc.querySelector('#root')) {
+      setStatus('unavailable');
+      return;
+    }
 
     const style = doc.createElement('style');
     style.dataset.portfolioDemoShell = 'true';
     style.textContent = transparentShell;
     doc.head.appendChild(style);
     let stopWatching = () => {};
-    let timeout;
     let stopEntry;
     if (kind === 'mood' && writeEntry) {
       const escape = event => {
@@ -124,14 +133,13 @@ export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi', pha
 
     if (!fitPhone()) {
       const observer = new MutationObserver(() => {
-        if (fitPhone()) { observer.disconnect(); clearTimeout(timeout); }
+        if (fitPhone()) observer.disconnect();
       });
       observer.observe(doc.documentElement, { childList: true, subtree: true });
       stopWatching = () => observer.disconnect();
-      timeout = setTimeout(() => { observer.disconnect(); setStatus('unavailable'); }, 12000);
     }
     frameCleanup.current = () => {
-      clearTimeout(timeout);
+      frameCleanup.current = () => {};
       stopWatching();
       stopEntry?.();
       mealPreview.current?.dispose();
@@ -145,13 +153,17 @@ export function InlineDemo({ src, title = 'Interactive demo', kind = 'hihi', pha
 
   return <section className={`inline-demo inline-demo--${kind}`} aria-label={title} data-ready={status === 'ready'}>
     <div className="inline-demo-viewport" ref={container} style={{ aspectRatio: `${device.width} / ${device.height}` }}>
-      <iframe key={frameKey} ref={iframe} src={source} title={title}
+      {!unavailable && <iframe key={frameKey} ref={iframe} src={source} title={title}
         className={status === 'ready' ? 'is-ready' : ''}
         style={{ width: device.width, height: device.height, transform: `scale(${scale})` }}
         onLoad={prepareDemo} onError={() => setStatus('unavailable')}
-        loading="eager" />
+        loading="eager" />}
       {status === 'loading' && <p className="inline-demo-status" role="status">{t('Loading demo…','正在载入演示…')}</p>}
-      {unavailable && <div className="inline-demo-status" role="status"><p>{t('Open the demo to continue.','打开完整演示以继续体验')}</p><a href={source} target="_blank" rel="noreferrer">{t('OPEN DEMO','打开演示')} <ExternalArrow /></a><button type="button" onClick={retry}>{t('TRY AGAIN','重试')}</button></div>}
+      {unavailable && <div className="inline-demo-status" role="status">
+        <p>{t('The demo couldn’t load.','演示暂时无法载入。')}</p>
+        <button className="hh-retry" type="button" onClick={retry}>{t('Try again','重试')}</button>
+        <a href={source} target="_blank" rel="noreferrer">{t('Open original app','打开原版应用')} <ExternalArrow /></a>
+      </div>}
     </div>
     {!guided && <div className="inline-demo-tools"><button type="button" onClick={retry} aria-label={t(`Reset ${title}`,`重置 ${title}`)}>{t('RESET','重置')}</button><a href={source} target="_blank" rel="noreferrer">{t('OPEN DEMO','打开演示')} <ExternalArrow /></a></div>}
   </section>;

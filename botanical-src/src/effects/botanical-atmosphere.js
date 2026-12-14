@@ -9,7 +9,10 @@ const seed = value => fraction(Math.sin(value * 127.1 + 311.7) * 43758.5453);
 export function createBotanicalAtmosphere({ flowerHeads = [], mobile = false } = {}) {
   const group = new THREE.Group();
   group.name = 'Botanical atmosphere — pollen and light ribbons';
-  const count = mobile ? 48 : 64;
+  // Allocate once. Performance changes just shorten the draw range.
+  const count = 64;
+  let activeCount = mobile ? 48 : count;
+  let activeRibbons = 4;
   const positions = new Float32Array(count * 3);
   const alphas = new Float32Array(count);
   const sizes = new Float32Array(count);
@@ -170,7 +173,7 @@ export function createBotanicalAtmosphere({ flowerHeads = [], mobile = false } =
     if (disposed) return;
     const dt = Math.min(.12, Math.max(0, delta));
     if (playing) localTime += dt;
-    for (let index = 0; index < ribbons.length; index++) {
+    for (let index = 0; index < activeRibbons; index++) {
       const ribbon = ribbons[index];
       ribbon.uniforms.uTravel.value = fraction(ribbon.phase + localTime * ribbon.speed);
       ribbon.uniforms.uBreath.value = Math.sin(localTime * .63 + index * 1.7);
@@ -192,7 +195,7 @@ export function createBotanicalAtmosphere({ flowerHeads = [], mobile = false } =
       emitter.up.set(0, 1, 0).transformDirection(headMatrix);
       if (playing) emitter.hover = THREE.MathUtils.lerp(emitter.hover, index === hovered ? 1 : 0, 1 - Math.exp(-dt * 5));
     }
-    for (let index = 0; index < count; index++) {
+    for (let index = 0; index < activeCount; index++) {
       const particle = particles[index], emitter = emitters[particle.head];
       const life = fraction(particle.phase + localTime * particle.speed);
       const angle = particle.angle + localTime * .17;
@@ -214,7 +217,17 @@ export function createBotanicalAtmosphere({ flowerHeads = [], mobile = false } =
     if (!(name in enabled)) return;
     enabled[name] = Boolean(value);
     if (name === 'pollen') pollen.visible = enabled.pollen;
-    else ribbons.forEach(ribbon => { ribbon.mesh.visible = enabled.ribbon; });
+    else ribbons.forEach((ribbon, index) => { ribbon.mesh.visible = enabled.ribbon && index < activeRibbons; });
+  }
+
+  function setDetail(profile, ratio) {
+    activeCount = profile?.pollen ?? count;
+    activeRibbons = profile?.ribbons ?? ribbons.length;
+    group.userData.pollenCount = activeCount;
+    group.userData.ribbonCount = activeRibbons;
+    particleGeometry.setDrawRange(0, activeCount);
+    particleMaterial.uniforms.uPixelRatio.value = ratio;
+    setEnabled('ribbon', enabled.ribbon);
   }
 
   function dispose() {
@@ -231,5 +244,5 @@ export function createBotanicalAtmosphere({ flowerHeads = [], mobile = false } =
   }
 
   update(0, 0);
-  return { group, update, setEnabled, dispose };
+  return { group, update, setEnabled, setDetail, dispose };
 }

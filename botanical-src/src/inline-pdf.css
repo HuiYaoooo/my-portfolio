@@ -34,3 +34,18 @@
 .inline-pdf--poster .inline-pdf-sheet-shade{display:none}
 .inline-pdf-poster-loading{position:absolute;top:16px;left:50%;transform:translateX(-50%);max-width:calc(100% - 28px);padding:8px 12px;border-radius:20px;background:#061121dc;color:#c5d9f0;font:9px/1.5 var(--mono);text-align:center;white-space:nowrap;pointer-events:none}
 .inline-pdf--poster.is-expanded .inline-pdf-window{height:auto;max-height:none;flex:1}
+
+@media (max-width:700px), (max-width:960px) and (pointer:coarse) and (orientation:landscape) {
+  /* Let the page itself scroll past the inline poster. */
+  .inline-pdf--poster:not(.is-expanded) :is(.inline-pdf-window,.inline-pdf-stage),
+  .media-loading--poster .media-loading-cover {
+    height:auto;
+    max-height:none;
+    overflow:visible;
+  }
+  .inline-pdf-poster-placeholder {aspect-ratio:2000/2832;}
+  .inline-pdf-actions {font-size:12px;letter-spacing:.015em;}
+  .inline-pdf-actions :is(a,button) {min-height:44px;}
+  .inline-pdf-poster-loading {font-size:12px;}
+  .inline-pdf.is-expanded {overscroll-behavior:contain;}
+}

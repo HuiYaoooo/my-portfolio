@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mobileOptics} from './mobile-optics.js';
 import {Pass, FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import upstreamShader from '../vendor/cosmos-museum/pegasus.frag?raw';
 
@@ -12,10 +13,10 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
   // The demo's timed fade/glow envelope ends after150s. Continuous portfolio
   // playback keeps only that envelope steady, retaining its original renderer.
   const fragmentShader=upstreamShader
-    .replace('uniform float uCamRoll;','uniform float uCamRoll;\n    uniform vec2 uViewOffset;\n    uniform float uViewScale;')
+    .replace('uniform float uCamRoll;','uniform float uCamRoll;\n    uniform vec2 uViewOffset;\n    uniform vec2 uWindow;\n    uniform float uViewScale;')
     // Reframe the original camera rays, rather than shrinking a bitmap or
     // exposing the edges of an offset texture. The starfield stays full-screen.
-    .replace('vec2 xy = -1.0 + 2.0*fragCoord.xy / iResolution.xy;','vec2 xy = (-1.0 + 2.0*fragCoord.xy / iResolution.xy - uViewOffset) / uViewScale;')
+    .replace('vec2 xy = -1.0 + 2.0*fragCoord.xy / iResolution.xy;','vec2 xy = ((-1.0 + 2.0*fragCoord.xy / iResolution.xy)*uWindow - uViewOffset) / uViewScale;')
     .replace(/float fade = [^\n]+/,'float fade = 1.;')
     .replace(/float fade2= [^\n]+/,'float fade2= 0.;')
     .replace(/float glow = [^\n]+/,'float glow = 1.;')
@@ -24,12 +25,16 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
     // Carry the shader's own galactic radius in alpha, so the warm luminous
     // core can keep its original exposure while the surrounding sky stays dim.
     .replace('fragColor = vec4(col,1.0);','fragColor = vec4(col,1.0-smoothstep(.06,.40,radius));');
-  const skyUniforms={iTime:{value:20},iResolution:{value:new THREE.Vector2(1,1)},uCamPos:{value:new THREE.Vector3(500,850,1800)},uCamTarget:{value:new THREE.Vector3()},uCamRoll:{value:.34},uViewOffset:{value:new THREE.Vector2()},uViewScale:{value:framing.scale}};
+  const skyUniforms={uWindow:{value:new THREE.Vector2(1,1)},iTime:{value:20},iResolution:{value:new THREE.Vector2(1,1)},uCamPos:{value:new THREE.Vector3(500,850,1800)},uCamTarget:{value:new THREE.Vector3()},uCamRoll:{value:.34},uViewOffset:{value:new THREE.Vector2()},uViewScale:{value:framing.scale}};
   const skyMaterial=new THREE.ShaderMaterial({uniforms:skyUniforms,fragmentShader,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending});
   const target=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false,stencilBuffer:false});
   target.texture.name='Original Cosmos Museum galaxy';
   const skyQuad=new FullScreenQuad(skyMaterial);
   const uniforms={tDiffuse:{value:null},tGalaxy:{value:target.texture},tDepth:{value:depthTexture},uVisibility:{value:.9},uSkyCover:{value:new THREE.Vector2(1,1)},uQuietRect:{value:new THREE.Vector4(-2,-2,-1,-1)},uQuietFeather:{value:new THREE.Vector2(.02,.02)},uSubjectCenter:{value:new THREE.Vector2(.5,.5)},uSubjectRadius:{value:new THREE.Vector2(mobile?.37:.23,.48)}};
+  Object.assign(uniforms, {
+    toneMappingExposure:{value:1}, uGain:{value:1}, uFocus:{value:15}, uTexel:{value:new THREE.Vector2()},
+  });
+  let profile=null;
   const compositeMaterial=new THREE.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending,
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -42,12 +47,21 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
       uniform vec2 uQuietFeather;
       uniform vec2 uSkyCover;
       uniform vec2 uSubjectCenter,uSubjectRadius;
+      #ifdef PHONE_PASS
+        ${mobileOptics}
+      #endif
       void main(){
         vec4 foreground=texture2D(tDiffuse,vUv);
-        vec2 skyUv=(vUv-.5)*uSkyCover+.5;
+        #ifdef PHONE_PASS
+          vec2 skyUv=vUv;
+          float depth=texture2D(tDepth,vUv).r;
+          foreground.rgb=phoneColour(foreground.rgb, depth);
+        #else
+          vec2 skyUv=(vUv-.5)*uSkyCover+.5;
+          float depth=unpackRGBAToDepth(texture2D(tDepth,vUv));
+        #endif
         vec4 galaxy=texture2D(tGalaxy,skyUv);
         vec3 sky=max(galaxy.rgb,vec3(0.))*mix(.55,1.,galaxy.a);
-        float depth=unpackRGBAToDepth(texture2D(tDepth,vUv));
         float background=step(.99999,depth);
         vec2 quietCenter=(uQuietRect.xy+uQuietRect.zw)*.5;
         vec2 quietRadius=(uQuietRect.zw-uQuietRect.xy)*.5+uQuietFeather*2.;
@@ -59,6 +73,9 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
         float mistWindow=exp(-dot(subjectPosition,subjectPosition)*1.5);
         float skyThroughMist=1.-.68*mistWindow;
         vec3 colour=mix(foreground.rgb,max(foreground.rgb,sky),background*uVisibility*quiet*skyThroughMist);
+        #ifdef PHONE_PASS
+          colour*=uGain;
+        #endif
         gl_FragColor=vec4(colour,foreground.a);
       }`,
   });
@@ -76,9 +93,14 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
       const aspect=width/height;
       uniforms.uSkyCover.value.set(Math.min(1,aspect/1.6),Math.min(1,1.6/aspect));
       skyUniforms.uViewOffset.value.set((framing.center[0]-.5)*2*uniforms.uSkyCover.value.x,(framing.center[1]-.5)*2*uniforms.uSkyCover.value.y);
-      // Render near native display size instead of enlarging the former
-      // 650k/300k sky. Cache the expensive raymarch; all 3D motion stays live.
-      const scale=Math.min(1,(mobile?1440:2048)/Math.max(width,height),Math.sqrt((mobile?800000:2000000)/(width*height)));
+      // Phones raymarch only the visible crop. On a tall screen more than
+      // two thirds of the original landscape shader would be off screen.
+      if(profile){
+        skyUniforms.uWindow.value.copy(uniforms.uSkyCover.value);
+        uniforms.toneMappingExposure.value=renderer.toneMappingExposure;
+        uniforms.uTexel.value.set(1/width,1/height);
+      }
+      const scale=Math.min(1,2048/Math.max(width,height),Math.sqrt((profile?.skyPixels??2000000)/(width*height)));
       const renderWidth=Math.max(1,Math.floor(width*scale)),renderHeight=Math.max(1,Math.floor(height*scale));
       if(target.width!==renderWidth||target.height!==renderHeight){target.setSize(renderWidth,renderHeight);hasFrame=false;}
       skyUniforms.iResolution.value.set(renderWidth,renderHeight);
@@ -86,7 +108,7 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
       const now=performance.now(),changed=phase!==lastPhase||lastPosition.distanceToSquared(skyUniforms.uCamPos.value)>.0001||lastOffset.distanceToSquared(skyUniforms.uViewOffset.value)>.0000001;
       try{
         renderer.autoClear=false;
-        if(!hasFrame||(changed&&now-lastDraw>=1000/(mobile?20:24))){
+        if(!hasFrame||(changed&&now-lastDraw>=1000/(profile?.skyHz??24))){
           renderer.setRenderTarget(target);skyQuad.render(renderer);
           lastDraw=now;lastPhase=phase;lastPosition.copy(skyUniforms.uCamPos.value);lastOffset.copy(skyUniforms.uViewOffset.value);hasFrame=true;stats.renderedFrames++;
         }
@@ -98,8 +120,23 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
     dispose(){dispose();}
   }
   const pass=new CosmosPass();pass.name='Selected Cosmos Museum Galaxy Shader';
-  function update(_time,delta=0,{playing=true,reading=false,subjectScale=1}={}){
+  function setPhoneProfile(next,phoneDepth){
+    const switched=!!profile!==!!next;
+    profile=next;
+    if(!switched)return;
+    if(profile)compositeMaterial.defines.PHONE_PASS=1;
+    else delete compositeMaterial.defines.PHONE_PASS;
+    compositeMaterial.needsUpdate=true;
+    uniforms.tDepth.value=profile?phoneDepth:depthTexture;
+    skyUniforms.uWindow.value.set(1,1);
+    uniforms.uSubjectRadius.value.x=profile?.37:.23;
+    stats.scale=framing.scale=skyUniforms.uViewScale.value=profile?.68:.74;
+    hasFrame=false;
+  }
+  function update(_time,delta=0,{playing=true,reading=false,subjectScale=1,focus=15,gain=1}={}){
     if(disposed)return;
+    uniforms.uFocus.value=focus;
+    uniforms.uGain.value=gain;
     const dt=Math.min(.12,Math.max(0,delta));
     if(playing)phase+=dt;
     readingMix=THREE.MathUtils.lerp(readingMix,reading?1:0,1-Math.exp(-dt*4));
@@ -122,5 +159,5 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
     if(disposed)return;disposed=true;pass.enabled=false;
     target.dispose();skyMaterial.dispose();compositeMaterial.dispose();skyQuad.dispose();compositeQuad.dispose();group.clear();
   }
-  return {pass,group,update,setQuietRect,dispose,stats};
+  return {pass,group,update,setQuietRect,setPhoneProfile,dispose,stats};
 }

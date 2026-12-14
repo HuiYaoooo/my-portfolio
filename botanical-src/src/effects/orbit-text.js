@@ -17,19 +17,19 @@ export function createOrbitText({
   group.userData.enabled = true;
   group.userData.opacity = .7;
   group.userData.fontFamily = fontFamily;
-  const radius = mobile ? 2.2 : 2.9;
+  let radius = mobile ? 2.2 : 2.9;
   const centerY = 3.65;
-  const repeats = mobile ? 2 : 3;
+  let repeats = mobile ? 2 : 3;
   // The orbit's long axis rises 45 degrees across the screen. Its plane also
   // recedes into real depth, so the far half passes behind the specimen.
   const tilt = new THREE.Quaternion().setFromEuler(new THREE.Euler(
     THREE.MathUtils.degToRad(55), 0, THREE.MathUtils.degToRad(45), 'ZYX',
   ));
   const spin = new THREE.Quaternion();
-  const glyphHeight = mobile ? .29 : .31;
-  const glyphWidth = glyphHeight * 160 / 192;
+  let glyphHeight = mobile ? .29 : .31;
+  let glyphWidth = glyphHeight * 160 / 192;
   const waveCycles = 2;
-  const waveAmplitude = mobile ? .18 : .23;
+  let waveAmplitude = mobile ? .18 : .23;
   const waveSpeed = .8;
   const waveStep = 1 / 30;
   let locale = language === 'zh' ? 'zh' : 'en';
@@ -274,6 +274,19 @@ export function createOrbitText({
     setEnabled(value) {
       group.visible = Boolean(value);
       group.userData.enabled = Boolean(value);
+    },
+    setMobile(value) {
+      // Keep the cutout letters visible against the mobile sky.
+      material.depthWrite = value;
+      material.uniforms.uOpacity.value = group.userData.opacity = value ? .56 : .7;
+      if (mobile === value) return;
+      mobile = value;
+      radius = mobile ? 2.2 : 2.9;
+      repeats = mobile ? 2 : 3;
+      glyphHeight = mobile ? .29 : .31;
+      glyphWidth = glyphHeight * 160 / 192;
+      waveAmplitude = mobile ? .18 : .23;
+      rebuild();
     },
     setLanguage(value) {
       const next = value === 'zh' ? 'zh' : 'en';
