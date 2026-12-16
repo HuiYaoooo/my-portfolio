@@ -50,3 +50,30 @@
 .botanical-annotations .annotation--fourth .annotation-rule {
   width:clamp(38px,min(7vh,7vw),88px);
 }
+
+/* When GPU rendering is unavailable keep the normal desktop navigation
+   over the existing stills. The flower stays out of the reading column. */
+.observatory:not(.phone) .scene-host[data-state=unavailable] {
+  overflow:hidden;
+  pointer-events:none;
+  background:linear-gradient(#050b1690,#050b1690),url('./media/mobile-sky.webp') center 44% / cover;
+}
+.observatory:not(.phone) .scene-host[data-state=unavailable]::after {
+  content:'';
+  position:absolute;
+  top:50%;
+  left:46%;
+  height:min(136%, 115vw);
+  aspect-ratio:709 / 1518;
+  transform:translate(-50%,-41%);
+  background:url('./media/mobile-still.webp') center / contain no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 13% 87%,transparent);
+}
+.observatory.is-content:not(.phone) .scene-host[data-state=unavailable]::after,
+.observatory:not(.phone) .scene-host[data-state=unavailable] canvas,
+.observatory:not(.phone) .scene-host[data-state=unavailable] ~ .botanical-annotations {
+  display:none;
+}
+@media (max-aspect-ratio: 6/5) {
+  .observatory:not(.phone) .scene-host[data-state=unavailable]::after { left:37%; }
+}

@@ -69,7 +69,6 @@ export function WildlifeStory({project, mobile=false, children}) {
     {mobile ? <header className="wildlife-heading">
       <h1>{project.fullTitle}</h1>
       <div className="wildlife-byline">
-        <span>{project.role}</span>
         <a href={project.pdf} target="_blank" rel="noreferrer">{t('Original PDF','原始 PDF')} <ExternalArrow/></a>
       </div>
       <p>{project.summary}</p>

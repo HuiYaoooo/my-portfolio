@@ -37,7 +37,7 @@ export const zhCopy = {
   "honors.greenBuildingExcellence": "全国绿色建筑设计竞赛 优秀奖",
   "honors.greenBuildingFirst": "全国绿色建筑设计竞赛 一等奖",
   "honors.hongKong": "香港当代设计奖 铜奖",
-  "honors.innovation": "国家级大学生创新训练项目负责人",
+  "honors.innovation": "国家级大学生创新训练项目",
   "honors.langji": "朗基全球英才奖学金",
   "honors.milan": "米兰设计周全国高校优秀作品师生展 国赛二等奖",
   "honors.outstandingLeague": "校级优秀共青团员",
@@ -71,7 +71,6 @@ export const zhCopy = {
   "roles.coreMember": "核心成员",
   "roles.deputyHead": "副部长",
   "roles.founder": "创始人 & 产品负责人",
-  "roles.projectLeader": "项目负责人",
   "roles.teamLeader": "学生组长"
 };
 
@@ -80,7 +79,6 @@ export const projectZh = {
     "title": "城市动物回归",
     "fullTitle": "城市动物回归计划",
     "category": "产品 · 生态",
-    "role": "项目负责人",
     "summary": "探索人与野生动物如何共享北京城市空间的参与式设计项目。通过栖息装置、社区应用、AR 科普和动手工作坊，将认识城市野生动物的过程与参与生态保护的机会连接起来"
   },
   "02": {

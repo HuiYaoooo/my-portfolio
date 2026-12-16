@@ -46,6 +46,7 @@
   gap:14px clamp(28px,5cqi,60px);
   margin:clamp(18px,2.5cqi,28px) 0 0;
 }
+.content-view .project-intro dl > :only-child {grid-column:1 / -1}
 .content-view .project-intro dd {
   margin:6px 0 0;
   color:#d5e3f5;

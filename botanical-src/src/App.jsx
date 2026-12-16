@@ -65,8 +65,9 @@ export function App() {
   const [leavingIndex,setLeavingIndex]=useState(false);
   const [mode, setMode] = useState('flow');
   const [playing] = useState(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
+  const [sceneStatus, setSceneStatus] = useState('loading');
+  const ready = sceneStatus !== 'loading';
+  const still = sceneStatus === 'unavailable';
   const [route,setRoute]=useState(currentRoute);
   const [introComplete,setIntroComplete]=useState(()=>currentRoute()!=='#home'||matchMedia('(prefers-reduced-motion: reduce)').matches);
   const playIntro=useRef(!introComplete);
@@ -101,10 +102,10 @@ export function App() {
   };
   useEffect(() => {
     try {
-      setError('');
       scene.current = createBotanicalScene(canvasHost.current, {
         intro:playIntro.current,
-        onReady: () => setReady(true),
+        onReady: () => setSceneStatus('ready'),
+        onUnavailable: () => setSceneStatus('unavailable'),
         onReturnHome: () => {
           if (projects.some(project => project.route === currentRoute())) {
             window.location.hash = '#home';
@@ -114,8 +115,8 @@ export function App() {
         onAnchors: positionCallouts,
       });
     } catch (cause) {
-      console.error(cause);
-      setError('The 3D scene could not start. Please use a browser that supports WebGL.');
+      console.warn('Displaying a still of the scene.', cause);
+      setSceneStatus('unavailable');
     }
     return () => { scene.current?.dispose(); scene.current = null; };
   }, []);
@@ -157,13 +158,13 @@ export function App() {
     return()=>cancelAnimationFrame(frame);
   },[route,reading,openProject,view,photoSpace]);
   useEffect(() => {
-    if(!playing||!ready)return;
+    if(!playing||!ready||still)return;
     const timer=setInterval(()=>{if(!document.hidden)setMode(nextMode);},10000);
     return ()=>clearInterval(timer);
-  }, [playing,ready,mode]);
+  }, [playing,ready,still,mode]);
 
   return <main className={`observatory ${ready ? 'is-ready' : ''} ${!introComplete?'is-entering':''} ${reading?'hide-labels':''} ${playing?'':'is-paused'} ${reading?'is-content':''} ${openProject&&!photoSpace?'is-project-reader':''} ${photoSpace?'is-photo-space':''} ${articleLayouts[openProject?.number]||''}`}>
-    <div className="scene-host" ref={canvasHost} role="region" aria-label={t('3D portfolio installation: drag to rotate, use the wheel or arrow keys to browse projects, or swipe on mobile','三维作品装置：鼠标拖动旋转，滚轮或左右方向键切换作品，手机横滑切换')} aria-hidden={reading} tabIndex={reading?-1:0} />
+    <div className="scene-host" ref={canvasHost} data-state={sceneStatus} role="region" aria-label={t('3D portfolio installation: drag to rotate, use the wheel or arrow keys to browse projects, or swipe on mobile','三维作品装置：鼠标拖动旋转，滚轮或左右方向键切换作品，手机横滑切换')} aria-hidden={reading||still} tabIndex={reading||still?-1:0} />
     <div className="edge-shade" aria-hidden="true" />
     {reading&&!photoSpace&&<div className="content-shade" aria-hidden="true" />}
     <header className="masthead">
@@ -171,7 +172,7 @@ export function App() {
       <div className="masthead-contact"><button className="language-switch" type="button" aria-label={t('Switch the portfolio to Chinese','切换网站为英文')} onClick={()=>setLanguage(language==='en'?'zh':'en')}><span className={language==='en'?'is-active':''} lang="en">EN</span><i aria-hidden="true">/</i><span className={language==='zh'?'is-active':''} lang="zh-CN">中文</span></button></div>
     </header>
     {!reading&&<h1 className="scene-heading-only"><span>{t('TO BE A CREATIVE','成为富有创造力的')}</span><span>{t('AI PRODUCT BUILDER','AI 产品构建者')}</span></h1>}
-    <div className="botanical-annotations" aria-label={t('Project links on the botanical installation','模型上的作品链接')} aria-hidden={reading} inert={reading}>
+    <div className="botanical-annotations" aria-label={t('Project links on the botanical installation','模型上的作品链接')} aria-hidden={reading||still} inert={reading||still}>
       {[['vessel','vessel',0],['corolla','flower',1],['vine','vine',2],['fourth','fourth',3],['fifth','right',4],['sixth','sixth',5],['seventh','right',6]].map(([anchor,style,index])=><a key={anchor} className={`annotation annotation--${style}${active===index?' is-active':''}`} ref={el=>{anchorNodes.current[anchor]=el;}} href={projects[index].route}><span className="anchor-point" /><span className="annotation-rule" /><span className="annotation-copy"><b>{projects[index].number} / {localProject(projects[index]).title.toUpperCase()}</b><small>{t('View project','查看作品')} <ExternalArrow /></small></span></a>)}
       <div className="annotation annotation--future" ref={el=>{anchorNodes.current.future=el;}}><span className="anchor-point" /><span className="annotation-rule" /><span className="annotation-copy"><b>{t('NEXT TO BLOOM…','待绽放…')}</b></span></div>
     </div>
@@ -186,11 +187,10 @@ export function App() {
       </section>)}</div>
     </nav>}
     <ReadingTransition view={view} project={openProject} projects={projects} />
-    {!ready && !error && <div className="loading-message" role="status"><span className="loading-orbit" />{t('GROWING A LITTLE WORLD…','正在构建一方小世界…')}</div>}
-    {error && <div className="scene-error" role="alert">{t(error,'三维场景暂时无法启动，请在支持 WebGL 的浏览器中打开预览')}</div>}
+    {!ready && <div className="loading-message" role="status"><span className="loading-orbit" />{t('GROWING A LITTLE WORLD…','正在构建一方小世界…')}</div>}
     <footer className="scene-footer">
       <nav className="section-navigation" aria-label={t('Page navigation','页面导航')}><a href="#home" aria-current={view==='home'||view==='project'?'page':undefined}>{t('Work','作品')}</a><a href="#experience" aria-current={view==='experience'?'page':undefined}>{t('About','经历')}</a><a href="#contact" aria-current={view==='contact'?'page':undefined}>{t('Contact','联系')}</a></nav>
-      {!photoSpace&&<div className="material-selector" role="group" aria-label={t('Material mode','材质模式')}>{materialModes.map(([value, label, title]) => <button key={value} title={t(label,title)} aria-label={t(label,title)} aria-pressed={mode === value} className={mode === value ? 'active' : ''} onClick={() => setMode(value)}><span className="mode-dot" aria-hidden="true" /></button>)}</div>}
+      {!photoSpace&&!still&&<div className="material-selector" role="group" aria-label={t('Material mode','材质模式')}>{materialModes.map(([value, label, title]) => <button key={value} title={t(label,title)} aria-label={t(label,title)} aria-pressed={mode === value} className={mode === value ? 'active' : ''} onClick={() => setMode(value)}><span className="mode-dot" aria-hidden="true" /></button>)}</div>}
     </footer>
   </main>;
 }

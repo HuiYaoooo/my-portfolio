@@ -14,10 +14,20 @@ import { createFlowerBreath } from './effects/flower-breath.js';
 import { createBotanicalAtmosphere } from './effects/botanical-atmosphere.js';
 import { MOBILE_QUERY } from './useMobileMedia.js';
 import { createPhoneBudget } from './effects/mobile-optics.js';
+import { createDesktopBudget, desktopPixelRatio } from './effects/desktop-budget.js';
 import { createProjectWheel } from './projectWheel.js';
 import { createGalaxyDepth } from './effects/galaxy-depth.js';
 
+// RGBA16F cannot store magnitudes above 65504. Compare unsigned magnitudes
+// so NaN and infinity are rejected too, even with relaxed float comparisons.
+const hdrGuardGLSL = `
+bool invalidRadiance(vec3 rgb) {
+  return any(greaterThan(floatBitsToUint(abs(rgb)), uvec3(floatBitsToUint(65504.0))));
+}`;
+
 const noiseGLSL = `
+// pow(x, 2.) is undefined for negative x on some GLSL implementations.
+float gaussian(float x){return exp(-x*x);}
 float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
 float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),mix(hash21(i+vec2(0,1)),hash21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*noise2(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}`;
@@ -43,9 +53,10 @@ function botanicalMaterial(kind, uniforms) {
       uniform float uIridescence;uniform float uFlow;uniform float uRipple;
       uniform vec3 uTouch;uniform float uTouchTime;
       ${noiseGLSL}
-      float scanBand(){float y=mod(uTime*.72,10.)-1.;return exp(-pow((vBotanicalWorld.y-y)*3.6,2.));}
-      float rippleBand(){float age=mod(uTime,5.);float distanceFromTouch=length(vBotanicalWorld-uTouch);return exp(-pow((distanceFromTouch-age*1.5)*11.,2.))*exp(-age*.24);}
-      float hoverBand(){float age=uTime-uTouchTime;if(age<0.||age>3.)return 0.;float distanceFromTouch=length(vBotanicalWorld-uTouch);return exp(-pow((distanceFromTouch-age*1.5)*11.,2.))*(1.-smoothstep(1.8,3.,age));}
+      ${hdrGuardGLSL}
+      float scanBand(){float y=mod(uTime*.72,10.)-1.;return gaussian((vBotanicalWorld.y-y)*3.6);}
+      float rippleBand(){float age=mod(uTime,5.);float distanceFromTouch=length(vBotanicalWorld-uTouch);return gaussian((distanceFromTouch-age*1.5)*11.)*exp(-age*.24);}
+      float hoverBand(){float age=uTime-uTouchTime;if(age<0.||age>3.)return 0.;float distanceFromTouch=length(vBotanicalWorld-uTouch);return gaussian((distanceFromTouch-age*1.5)*11.)*(1.-smoothstep(1.8,3.,age));}
     `).replace('#include <color_fragment>', `#include <color_fragment>\n
       vec2 buv=vBotanicalUv;float grain=noise2(buv*vec2(210.,80.));float scan=scanBand();
       ${kind === 'petal' ? `
@@ -71,9 +82,9 @@ function botanicalMaterial(kind, uniforms) {
       diffuseColor.rgb=vec3(.045,.075,.13)*ceramic+vec3(.04,.085,.12)*pattern;
       diffuseColor.rgb+=scan*uSpectral*vec3(.12,.22,.37);
       ` : ''}
-      vec3 surfaceNormal=normalize(vBotanicalNormal);
-      float facing=abs(dot(surfaceNormal,normalize(cameraPosition-vBotanicalWorld)));
-      float rim=pow(1.-facing,2.2);
+      vec3 surfaceNormal=vBotanicalNormal/max(length(vBotanicalNormal),1.e-6);
+      float facing=min(1.,abs(dot(surfaceNormal,normalize(cameraPosition-vBotanicalWorld))));
+      float rim=pow(max(0.,1.-facing),2.2);
       float film=.5+.5*sin(facing*9.+vBotanicalWorld.y*.45-uTime*.19);
       vec3 pearl=mix(vec3(.07,.16,.36),vec3(.27,.075,.30),film);
       pearl=mix(pearl,vec3(.35,.62,.60),rim*.70)+vec3(.24,.31,.43)*pow(facing,6.);
@@ -83,26 +94,45 @@ function botanicalMaterial(kind, uniforms) {
       totalEmissiveRadiance+=uSpectral*(scanBand()*${kind === 'petal' ? '1.45' : '.6'}+.018)*mix(vec3(.46,.65,1.),uAccent,.35);
       ${kind === 'petal' ? `totalEmissiveRadiance+=uSpectral*.075*pow(buv.y,12.)*vec3(.40,.57,1.);` : ''}
       float flowPhase=fract(buv.y*.82-uTime*.19+vBotanicalWorld.y*.035);
-      float flowFront=exp(-pow((flowPhase-.30)*18.,2.));
+      float flowFront=gaussian((flowPhase-.30)*18.);
       ${kind === 'petal' ? `
       float flowVeins=pow(abs(cos(buv.x*6.283185*2.5)),22.)*.8+pow(abs(cos(buv.x*6.283185*25.)),65.)*.35;
       totalEmissiveRadiance+=uFlow*flowFront*flowVeins*vec3(.40,.78,1.3)*1.6;
       ` : kind === 'leaf' ? `
-      float leafVein=exp(-pow((buv.x-.5)*40.,2.));
+      float leafVein=gaussian((buv.x-.5)*40.);
       totalEmissiveRadiance+=uFlow*flowFront*leafVein*vec3(.2,.62,.77)*1.4;
       ` : `totalEmissiveRadiance+=uFlow*pow(max(0.,sin(vBotanicalWorld.y*5.-uTime*2.)),18.)*vec3(.03,.17,.24);`}
       totalEmissiveRadiance+=(uRipple*rippleBand()+hoverBand())*vec3(.35,.74,1.2)*1.55;
       totalEmissiveRadiance+=uIridescence*rim*vec3(.07,.12,.18)*.35;
+    `).replace('#include <opaque_fragment>', `
+      if(invalidRadiance(outgoingLight)) outgoingLight=diffuse;
+      #include <opaque_fragment>
     `);
   };
   material.customProgramCacheKey = () => `botanical-${kind}`;
   return material;
 }
 
+// An available WebGL2 context alone doesn't mean that the floating-point
+// targets used by the sky, environment and composer can actually be drawn.
+function supportsSceneTargets(renderer) {
+  const gl=renderer.getContext();
+  if(!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))return false;
+  const test=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType});
+  try{
+    renderer.setRenderTarget(test);
+    return gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  }finally{
+    renderer.setRenderTarget(null);
+    test.dispose();
+  }
+}
+
 export function createBotanicalScene(host,callbacks={}) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const phoneQuery=matchMedia(MOBILE_QUERY);
   const budget=createPhoneBudget();
+  const desktop=createDesktopBudget(navigator);
   let mobile=phoneQuery.matches;
   let mobilePage='home', asleep=false;
   const phoneTarget=new THREE.WebGLRenderTarget(1,1,{
@@ -113,18 +143,39 @@ export function createBotanicalScene(host,callbacks={}) {
   scene.background=new THREE.Color(0x060b12);
   scene.fog=new THREE.FogExp2(0x060b12,.028);
   const camera=new THREE.PerspectiveCamera(40,host.clientWidth/host.clientHeight,.1,90);
-  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',alpha:false});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?budget.profile.ratio:1.8));
-  renderer.setSize(host.clientWidth,host.clientHeight);
+  // Desktop only presents a fullscreen composite to the default framebuffer.
+  // Multisampling this quad consumes memory without smoothing the model.
+  const renderer=new THREE.WebGLRenderer({antialias:mobile,powerPreference:'high-performance',alpha:false});
+  const gl=renderer.getContext();
+  if(!supportsSceneTargets(renderer)){
+    renderer.dispose();
+    throw new Error('WebGL floating-point colour targets are unavailable.');
+  }
+  const maxSize=Math.min(renderer.capabilities.maxTextureSize,gl.getParameter(gl.MAX_RENDERBUFFER_SIZE));
+  const pixelRatio=(w,h)=>mobile?Math.min(devicePixelRatio,budget.profile.ratio):
+    desktopPixelRatio(desktop.profile,w,h,devicePixelRatio,maxSize);
+  let checkTargets=true,contextLost=false,failed=false,shaderFailed=false;
+  renderer.debug.onShaderError=(_gl,program)=>{
+    shaderFailed=true;
+    console.warn('Scene shader failed to link',_gl.getProgramInfoLog(program));
+  };
+  renderer.setPixelRatio(pixelRatio(host.clientWidth,host.clientHeight));
+  renderer.setSize(host.clientWidth,host.clientHeight,false);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.22;
   renderer.domElement.setAttribute('aria-hidden','true');
+  // Three sets an inline display:block that would cover the fallback on loss.
+  renderer.domElement.style.removeProperty('display');
   host.appendChild(renderer.domElement);
-  const pmrem=new THREE.PMREMGenerator(renderer);
-  const environment=new RoomEnvironment();
-  const envTarget=pmrem.fromScene(environment,.03);
-  scene.environment=envTarget.texture;scene.environmentIntensity=.38;environment.dispose();
+  function renderEnvironment(){
+    const pmrem=new THREE.PMREMGenerator(renderer);
+    const environment=new RoomEnvironment();
+    try{return pmrem.fromScene(environment,.03);}
+    finally{environment.dispose();pmrem.dispose();}
+  }
+  let envTarget=renderEnvironment();
+  scene.environment=envTarget.texture;scene.environmentIntensity=.38;
   const uniforms={uTime:{value:0},uSpectral:{value:0},uIridescence:{value:0},uFlow:{value:1},uRipple:{value:0},uTouch:{value:new THREE.Vector3(.1,4.3,.2)},uTouchTime:{value:-100},uAccent:{value:new THREE.Color('#6384ff')}};
   const materials=Object.fromEntries(['petal','leaf','stem','pot','detail'].map(kind=>[kind,botanicalMaterial(kind,uniforms)]));
   const plant=createMorningGlory({materials});
@@ -139,7 +190,7 @@ export function createBotanicalScene(host,callbacks={}) {
   const fill=new THREE.DirectionalLight(0x375ecb,1.6);fill.position.set(4,5,-3);scene.add(fill);
   const top=new THREE.PointLight(0x90d5ff,17,18,2);top.position.set(0,7,3);scene.add(top);
   const edge=new THREE.PointLight(0x6e67ff,24,14,2);edge.position.set(-3,3,-1);scene.add(edge);
-  const reflector=new Reflector(new THREE.PlaneGeometry(120,120),{clipBias:.003,textureWidth:mobile?512:1024,textureHeight:mobile?512:1024,color:0x182535});
+  const reflector=new Reflector(new THREE.PlaneGeometry(120,120),{clipBias:.003,textureWidth:mobile?512:1024,textureHeight:mobile?512:1024,color:0x182535,multisample:0});
   reflector.material.uniforms.uOpenFloor={value:0};
   reflector.material.transparent=true;
   reflector.material.depthWrite=false;
@@ -148,17 +199,22 @@ export function createBotanicalScene(host,callbacks={}) {
     .replace('vUv = textureMatrix * vec4( position, 1.0 );','vUv = textureMatrix * vec4( position, 1.0 );vFloorWorld=(modelMatrix*vec4(position,1.)).xyz;');
   reflector.material.fragmentShader=reflector.material.fragmentShader
     .replace('varying vec4 vUv;','varying vec4 vUv;varying vec3 vFloorWorld;uniform float uOpenFloor;')
+    .replace('void main()',hdrGuardGLSL+'\nvoid main()')
+    .replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
+      if(abs(vUv.w)<1.e-6) discard;
+      vec4 base = texture2DProj( tDiffuse, vUv );
+      if(invalidRadiance(base.rgb)) discard;
+    `)
     .replace('gl_FragColor = vec4( blendOverlay( base.rgb, color ), 1.0 );','gl_FragColor = vec4( blendOverlay( base.rgb, color ), mix(1.,.17*exp(-dot(vFloorWorld.xz,vFloorWorld.xz)*.16),uOpenFloor) );');
   reflector.rotation.x=-Math.PI/2;reflector.position.y=-.025;scene.add(reflector);
   const reflectColour=reflector.onBeforeRender;
   let lastReflection=-Infinity;
   reflector.onBeforeRender=function(renderer,renderScene,...args){
     if(renderScene.overrideMaterial||renderingDepth)return;
-    if(mobile){
-      const now=performance.now();
-      if(now-lastReflection<1000/budget.profile.mirrorHz)return;
-      lastReflection=now;
-    }
+    const now=performance.now();
+    const hz=mobile?budget.profile.mirrorHz:desktop.profile.mirrorHz;
+    if(now-lastReflection<1000/hz-1)return;
+    lastReflection=now;
     reflectColour.call(this,renderer,renderScene,...args);
   };
   const floorMaterial=new THREE.ShaderMaterial({
@@ -169,9 +225,31 @@ export function createBotanicalScene(host,callbacks={}) {
   const floorOverlay=new THREE.Mesh(new THREE.PlaneGeometry(120,120),floorMaterial);
   floorOverlay.rotation.x=-Math.PI/2;floorOverlay.position.y=-.021;scene.add(floorOverlay);
 
-  const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+  const composer=new EffectComposer(renderer);
+  // Use physical integer dimensions, also on fractional desktop zoom levels.
+  composer.setPixelRatio(1);
+  composer.addPass(new RenderPass(scene,camera));
   const bokeh=new BokehPass(scene,camera,{focus:14.7,aperture:mobile?.00045:.0007,maxblur:mobile?.0035:.0045});
   bokeh.materialDepth.side=THREE.DoubleSide;
+  // RGBADepthPacking stores four 8-bit channels. Keep every depth pixel for
+  // petal silhouettes and the galaxy mask without a half-float colour copy.
+  bokeh.renderTargetDepth.texture.type=THREE.UnsignedByteType;
+  bokeh.uniforms.uTapCount={value:0};
+  bokeh.uniforms.uKernel={value:new Float32Array(24*2)};
+  function setFocusKernel(taps){
+    if(bokeh.uniforms.uTapCount.value===taps)return;
+    bokeh.uniforms.uTapCount.value=taps;
+    // Compute directions once per tier, not for every out-of-focus pixel.
+    // Stagger the smaller rings so fine ribbons don't form a cross.
+    const kernel=bokeh.uniforms.uKernel.value;
+    for(let i=0;i<taps;i++){
+      const inner=i>=taps/2;
+      const angle=(i+(inner&&taps<24?.5:0))*4*Math.PI/taps;
+      const ring=inner?.5:1;
+      kernel[2*i]=Math.cos(angle)*ring;
+      kernel[2*i+1]=Math.sin(angle)*ring;
+    }
+  }
   // Keep a clear focal volume around the plant. Reject nearer samples when
   // blurring distant scenery so bright petals do not bleed into background fog.
   bokeh.materialBokeh.fragmentShader=`
@@ -181,6 +259,8 @@ export function createBotanicalScene(host,callbacks={}) {
     uniform sampler2D tColor;uniform sampler2D tDepth;
     uniform float focus;uniform float aperture;uniform float maxblur;
     uniform float nearClip;uniform float farClip;uniform float aspect;
+    uniform int uTapCount;
+    uniform vec2 uKernel[24];
     float viewDepth(vec2 uv){return perspectiveDepthToViewZ(unpackRGBAToDepth(texture2D(tDepth,uv)),nearClip,farClip);}
     void main(){
       float z=viewDepth(vUv);float difference=focus+z;
@@ -193,8 +273,8 @@ export function createBotanicalScene(host,callbacks={}) {
       }
       vec3 sum=texture2D(tColor,vUv).rgb;float weight=1.;
       for(int i=0;i<24;i++){
-        float a=float(i)*6.283185/12.;float ring=i<12?1.:.5;
-        vec2 uv=clamp(vUv+vec2(cos(a),sin(a)*aspect)*radius*ring,vec2(.001),vec2(.999));
+        if(i>=uTapCount)break;
+        vec2 uv=clamp(vUv+uKernel[i]*vec2(radius,radius*aspect),vec2(.001),vec2(.999));
         float sampleZ=viewDepth(uv);
         float accepted=(z < -focus-2.2 && sampleZ>z+2.5)?0.:1.;
         sum+=texture2D(tColor,uv).rgb*accepted;weight+=accepted;
@@ -235,6 +315,18 @@ export function createBotanicalScene(host,callbacks={}) {
   composer.addPass(bokeh);
   const galaxy=createGalaxyDepth({camera,depthTexture:bokeh.renderTargetDepth.texture,mobile});
   const bloom=new UnrealBloomPass(new THREE.Vector2(host.clientWidth,host.clientHeight),.36,.5,1.05);composer.addPass(bloom);
+  // A single bad sample spreads across a rectangle through five rounds of
+  // horizontal and vertical blur. Skip it before blur and before addition,
+  // leaving the actual image underneath intact. No extra pass or readback.
+  for(const material of [bloom.materialHighPassFilter,bloom.blendMaterial]){
+    material.fragmentShader=hdrGuardGLSL+material.fragmentShader.replace(
+      'vec4 texel = texture2D( tDiffuse, vUv );',
+      '$&\nif(invalidRadiance(texel.rgb)) texel=vec4(0.);',
+    );
+  }
+  // The bloom chain only draws flat fullscreen quads.
+  const bloomTargets=[bloom.renderTargetBright,...bloom.renderTargetsHorizontal,...bloom.renderTargetsVertical];
+  for(const target of bloomTargets)target.depthBuffer=false;
   const grain=new ShaderPass({
     uniforms:{tDiffuse:{value:null},time:uniforms.uTime,uAccent:uniforms.uAccent,uView:{value:new THREE.Vector2()},uDepth:{value:1},uHaze:{value:.28},uAir:{value:0},tSceneDepth:{value:null},uCameraWorld:{value:new THREE.Matrix4()},uInverseProjection:{value:new THREE.Matrix4()},uFocus:{value:14.7}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -253,7 +345,7 @@ export function createBotanicalScene(host,callbacks={}) {
       float haze=(ribbons*.23+pow(vapor,3.)*.7)*(.3+sideMask*.7)*(1.+uDepth*.28);
       vec3 hazeColor=mix(vec3(.010,.024,.065),uAccent*.07,.15);
       col=mix(col,hazeColor,haze*uHaze);
-      float groundMist=exp(-pow((vUv.y-.36)*6.,2.))*(.2+base*.3);
+      float groundMist=gaussian((vUv.y-.36)*6.)*(.2+base*.3);
       col=mix(col,vec3(.003,.007,.015),groundMist*.3*uHaze);
       if(uAir>.001 && uDepth>.5){
         vec4 viewPoint=uInverseProjection*vec4(vUv*2.-1.,1.,1.);
@@ -270,7 +362,7 @@ export function createBotanicalScene(host,callbacks={}) {
           float path=clamp(rayLength-distance,0.,7.);
           if(path>0.){
             vec3 point=origin+worldRay*(distance+path*.5);
-            float layer=exp(-pow((point.y-2.)*.19,2.));
+            float layer=gaussian((point.y-2.)*.19);
             float cloud=noise2(point.xz*.13+vec2(point.y*.12+time*.008,time*.006));
             optical+=(.065+cloud*.055)*layer*path;
           }
@@ -455,27 +547,33 @@ export function createBotanicalScene(host,callbacks={}) {
   }
   function applyResolution(){
     const profile=mobile?budget.profile:null;
-    const ratio=Math.min(devicePixelRatio,profile?.ratio??1.8);
-    if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
-    renderer.setSize(width,height);
+    const ratio=pixelRatio(width,height);
+    const canvas=renderer.domElement;
+    if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio)){
+      renderer.setDrawingBufferSize(width,height,ratio);
+    }
     if(mobile){
-      phoneTarget.setSize(renderer.domElement.width,renderer.domElement.height);
+      phoneTarget.setSize(canvas.width,canvas.height);
     }else{
-      composer.setPixelRatio(ratio);
-      composer.setSize(width,height);
+      composer.setSize(canvas.width,canvas.height);
+      const detail=desktop.profile;
+      setFocusKernel(detail.taps);
+      galaxy.setDesktopProfile(detail);
+      host.dataset.quality=detail.name;
     }
     const mirror=reflector.getRenderTarget();
-    const size=profile?.mirror??1024;
-    mirror.samples=mobile?0:4;
+    const size=profile?.mirror??desktop.profile.mirror;
     mirror.setSize(size,size);
     lastReflection=-Infinity;
+    checkTargets=true;
     atmosphere.setDetail(profile,ratio);
     orbit.setMobile(mobile);
     galaxy.setPhoneProfile(profile,phoneTarget.depthTexture);
     host.style.touchAction=mobile?'pan-y pinch-zoom':'';
   }
   function resize(){
-    if(!host.clientWidth||!host.clientHeight)return;
+    if(disposed||failed||contextLost||!host.clientWidth||!host.clientHeight)return;
+    desktop.reset();
     const oldWidth=width,oldHeight=height;
     width=host.clientWidth;height=host.clientHeight;
     if(mobile!==phoneQuery.matches){
@@ -619,27 +717,39 @@ export function createBotanicalScene(host,callbacks={}) {
       angle+=turn;manualBaseline+=turn;event.preventDefault();return;
     }
     if(event.key==='ArrowLeft'){callbacks.onNavigate?.(-1);event.preventDefault();}if(event.key==='ArrowRight'){callbacks.onNavigate?.(1);event.preventDefault();}if(event.key==='Home'){manualBaseline=angle=-.1;rotationVelocity=0;pitch=0;zoom=1;event.preventDefault();}},eventOptions);
-  function reportAnchors(){
-    stage.updateMatrixWorld();const result={};
+  function reportAnchors(now){
+    // Position interactive links every frame, but only sample diagnostics
+    // four times per second. Hidden reading views have no links to move.
+    const report=firstFrame||now-lastReport>=250;
+    if(report){
+      lastReport=now;
+      const bounds=specimenBounds();
+      host.dataset.modelBounds=JSON.stringify(Object.fromEntries(Object.entries(bounds).map(([key,value])=>[key,Math.round(value*10)/10])));
+      host.dataset.readingRail=useReadingRail()&&readingRail?JSON.stringify(readingRail):'';
+      host.dataset.motion=JSON.stringify({rotation:Number(stage.rotation.y.toFixed(6)),target:Number(rotationTarget.toFixed(6)),velocity:Number(rotationVelocity.toFixed(6)),settled:Math.abs(stage.rotation.y-rotationTarget)<.003&&Math.abs(rotationVelocity)<.02,framingError:Number(framingError.toFixed(3)),framingSettled:framingError<1});
+      host.dataset.effects=JSON.stringify({flags:effectFlags,home:!readingTarget,text:orbit.group.userData,breath:breath.stats,atmosphere:atmosphere.group.userData});
+      host.dataset.galaxy=JSON.stringify(galaxy.stats);
+    }
+    if(readingTarget)return;
+    stage.updateWorldMatrix(true,false);
+    const result={};
     for(const [name,anchor] of Object.entries(plant.anchors)){projected.copy(anchor).applyMatrix4(stage.matrixWorld).project(camera);result[name]={x:(projected.x*.5+.5)*width,y:(-.5*projected.y+.5)*height,visible:projected.z<1};}
     if(result.corolla)result.corolla.x-=12;
     if(result.vine)result.vine.x+=12;if(result.vessel)result.vessel.x+=15;
     const labels=callbacks.onAnchors?.(result)??[];
-    const bounds=specimenBounds();
-    host.dataset.modelBounds=JSON.stringify(Object.fromEntries(Object.entries(bounds).map(([key,value])=>[key,Math.round(value*10)/10])));
-    host.dataset.readingRail=useReadingRail()&&readingRail?JSON.stringify(readingRail):'';
-    host.dataset.motion=JSON.stringify({rotation:Number(stage.rotation.y.toFixed(6)),target:Number(rotationTarget.toFixed(6)),velocity:Number(rotationVelocity.toFixed(6)),settled:Math.abs(stage.rotation.y-rotationTarget)<.003&&Math.abs(rotationVelocity)<.02,framingError:Number(framingError.toFixed(3)),framingSettled:framingError<1});
-    host.dataset.effects=JSON.stringify({flags:effectFlags,home:!readingTarget,text:orbit.group.userData,breath:breath.stats,atmosphere:atmosphere.group.userData});
-    host.dataset.galaxy=JSON.stringify(galaxy.stats);
     if(orbit.group.visible){
+      orbit.letters.updateWorldMatrix(true,false);
       const positions=orbit.letters.geometry.attributes.position;
       const alphas=orbit.letters.geometry.attributes.glyphAlpha;
       let firstX=0,firstY=0,alphaChanged=false;
       const textBounds={left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
-      for(let i=0;i<positions.count;i++){
+      for(let i=0;i<positions.count;i+=report?1:2){
         boundsPoint.fromBufferAttribute(positions,i).applyMatrix4(orbit.letters.matrixWorld).project(camera);
         const x=(boundsPoint.x*.5+.5)*width,y=(-boundsPoint.y*.5+.5)*height;
-        textBounds.left=Math.min(textBounds.left,x);textBounds.right=Math.max(textBounds.right,x);textBounds.top=Math.min(textBounds.top,y);textBounds.bottom=Math.max(textBounds.bottom,y);
+        if(report){
+          textBounds.left=Math.min(textBounds.left,x);textBounds.right=Math.max(textBounds.right,x);
+          textBounds.top=Math.min(textBounds.top,y);textBounds.bottom=Math.max(textBounds.bottom,y);
+        }
         // Reuse the opposed quad corners already projected for the orbit's
         // bounds. All four corners share one opacity, keeping each glyph intact.
         if(i%4===0){firstX=x;firstY=y;}
@@ -661,6 +771,7 @@ export function createBotanicalScene(host,callbacks={}) {
         }
       }
       if(alphaChanged)alphas.needsUpdate=true;
+      if(!report)return;
       const middle=Math.floor(positions.count/8)*4;
       boundsPoint.fromBufferAttribute(positions,middle).add(new THREE.Vector3().fromBufferAttribute(positions,middle+2)).multiplyScalar(.5).applyMatrix4(orbit.letters.matrixWorld).project(camera);
       host.dataset.textHoverPoint=JSON.stringify({x:(boundsPoint.x*.5+.5)*width,y:(-.5*boundsPoint.y+.5)*height});
@@ -675,6 +786,7 @@ export function createBotanicalScene(host,callbacks={}) {
     }
   }
   function updateVisibility(){
+    if(disposed||failed||contextLost)return;
     const offstage=mobile&&mobilePage!=='home';
     if(document.hidden||offstage){
       // Let CSS fade the last frame; hand the GPU to the incoming reader.
@@ -686,6 +798,7 @@ export function createBotanicalScene(host,callbacks={}) {
         asleep=false;
         previous=performance.now()-16;
         budget.reset();
+        desktop.reset();
         lastReflection=-Infinity;
         frame=requestAnimationFrame(animate);
       }
@@ -693,14 +806,57 @@ export function createBotanicalScene(host,callbacks={}) {
     }
   }
   document.addEventListener('visibilitychange',updateVisibility,eventOptions);
+  function showStill(cause){
+    if(disposed||failed)return;
+    failed=!contextLost;
+    asleep=true;
+    cancelAnimationFrame(frame);
+    host.dataset.renderState='unavailable';
+    callbacks.onUnavailable?.();
+    if(cause)console.warn('Using a still of the scene.',cause);
+  }
+  renderer.domElement.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    contextLost=true;
+    showStill();
+    // Drop old framebuffer handles while the old context is still current.
+    // Disposing them after restoration can invalidate the next resize.
+    galaxy.invalidate();
+    for(const target of [envTarget,reflector.getRenderTarget(),phoneTarget,
+      composer.renderTarget1,composer.renderTarget2,bokeh.renderTargetDepth,...bloomTargets]){
+      target.dispose();
+    }
+  },eventOptions);
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+    if(disposed||failed)return;
+    contextLost=false;
+    try{
+      // Three restores GL objects, but the contents of generated textures
+      // need to be regenerated even on a paused or reduced-motion page.
+      if(!supportsSceneTargets(renderer))return showStill();
+      shaderFailed=false;
+      envTarget=renderEnvironment();
+      scene.environment=envTarget.texture;
+      lastReflection=-Infinity;
+      firstFrame=true;
+      checkTargets=true;
+      resize();
+      updateVisibility();
+    }catch(error){showStill(error);}
+  },eventOptions);
   let lastReport=-Infinity;
   function animate(now){
     if(disposed||asleep)return;
+    try{drawFrame(now);}
+    catch(error){showStill(error);}
+  }
+  function drawFrame(now){
     if(mobile&&!reduced&&!firstFrame&&now-previous<14){
       frame=requestAnimationFrame(animate);return;
     }
     const delta=Math.max(0,Math.min((now-previous)/1000,.12));previous=now;
     if(mobile&&playing&&introProgress===1&&mobilePage==='home'&&budget.sample(now))applyResolution();
+    if(!mobile&&playing&&introProgress===1&&!readingTarget&&framingError<1&&desktop.sample(now))applyResolution();
     if(introProgress<1){
       if(readingTarget)applyIntroProgress(1);
       else{
@@ -745,9 +901,18 @@ export function createBotanicalScene(host,callbacks={}) {
         host.dataset.galaxy=JSON.stringify(galaxy.stats);
       }
     }else{
-      reportAnchors();composer.render();
+      reportAnchors(now);composer.render();
     }
-    if(firstFrame){firstFrame=false;callbacks.onReady?.();}
+    if(checkTargets&&gl.isContextLost())return;
+    // Query errors only after creating/reallocating GPU resources. A GL
+    // readback on every frame would stall the animation.
+    if(shaderFailed)return showStill();
+    if(checkTargets){
+      const error=gl.getError();
+      if(error!==gl.NO_ERROR)return showStill('WebGL error '+error);
+    }
+    checkTargets=false;
+    if(firstFrame){firstFrame=false;host.dataset.renderState='active';callbacks.onReady?.();}
     frame=mobile&&reduced?null:requestAnimationFrame(animate);
   }
   frame=requestAnimationFrame(animate);
@@ -780,6 +945,8 @@ export function createBotanicalScene(host,callbacks={}) {
     setDepth(value){depthEnabled=value;spatial.group.visible=value;bokeh.enabled=value;galaxy.pass.enabled=value;grain.uniforms.uDepth.value=value?1:0;},
     setDepthVariant(value){if(!depthProfiles[value])return;depthVariant=value;spatial.setVariant(value);host.dataset.depthVariant=value;},
     setReadingMode(value,workspace=false,modelLink=false,photoSpace=false){
+      desktop.reset();
+      lastReport=-Infinity;
       projectWheel.reset();
       readingTarget=value?1:0;workspaceTarget=workspace?1:0;
       photoSpaceTarget=value&&photoSpace;
@@ -814,7 +981,7 @@ export function createBotanicalScene(host,callbacks={}) {
     dispose(){
       disposed=true;phoneTarget.dispose();host.style.touchAction='';cancelAnimationFrame(frame);controller.abort();observer.disconnect();readingObserver.disconnect();galaxy.dispose();breath.dispose();orbit.group.removeFromParent();orbit.dispose();atmosphere.dispose();scene.remove(spatial.group);spatial.dispose();const geometries=new Set(),materialSet=new Set();
       scene.traverse(item=>{if(item.geometry)geometries.add(item.geometry);if(item.material)(Array.isArray(item.material)?item.material:[item.material]).forEach(m=>materialSet.add(m));});
-      geometries.forEach(g=>g.dispose());materialSet.forEach(m=>m.dispose());reflector.getRenderTarget().dispose();envTarget.dispose();pmrem.dispose();bokeh.dispose();bloom.dispose();grain.dispose();introPass.dispose();composer.dispose();renderer.dispose();host.replaceChildren();
+      geometries.forEach(g=>g.dispose());materialSet.forEach(m=>m.dispose());reflector.getRenderTarget().dispose();envTarget.dispose();bokeh.dispose();bloom.dispose();grain.dispose();introPass.dispose();composer.dispose();renderer.dispose();host.replaceChildren();
     },
   };
 }

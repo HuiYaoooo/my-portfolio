@@ -77,6 +77,7 @@ export function ProjectIntro({ project, children, titleArt }) {
   const { t } = useLanguage();
   const intro = introductions[project.number];
   if (!intro) return null;
+  const role = intro.role ? t(...intro.role) : project.role;
   const research = project.number === '05' || project.number === '06';
   return <header className="project-intro">
     <div className="project-intro-meta">
@@ -89,10 +90,10 @@ export function ProjectIntro({ project, children, titleArt }) {
     </a>}
     <p className="project-intro-overview">{t(...intro.overview)}</p>
     <dl>
-      <div>
+      {role && <div>
         <dt>{t('My role', '我的角色')}</dt>
-        <dd>{intro.role ? t(...intro.role) : project.role}</dd>
-      </div>
+        <dd>{role}</dd>
+      </div>}
       <div>
         <dt>{research ? t('Key finding', '主要发现') : t('Outcome', '核心成果')}</dt>
         <dd>{t(...intro.outcome)}</dd>

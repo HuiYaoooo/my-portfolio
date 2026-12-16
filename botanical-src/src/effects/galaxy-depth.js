@@ -17,6 +17,13 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
     // Reframe the original camera rays, rather than shrinking a bitmap or
     // exposing the edges of an offset texture. The starfield stays full-screen.
     .replace('vec2 xy = -1.0 + 2.0*fragCoord.xy / iResolution.xy;','vec2 xy = ((-1.0 + 2.0*fragCoord.xy / iResolution.xy)*uWindow - uViewOffset) / uViewScale;')
+    // Keep the falloff well-defined at the core and for drivers that cannot
+    // evaluate smoothstep with descending edges. Guard horizon rays as well.
+    .replaceAll('smoothstep(1.0, 0.0, radius','smoothstep(0.0, 1.0, 1.0-radius')
+    .replace('smoothstep(1.-radius*.5, 1.0, sum.w)','smoothstep(1.-max(radius*.5,1.e-6), 1.0, sum.w)')
+    .replace('float c = campos.y / rd.y;', 'float rayY = abs(rd.y)<1.e-5 ? 1.e-5 : rd.y;\n        float c = campos.y / rayY;')
+    .replaceAll(' / rd.y;', ' / rayY;')
+    .replaceAll('normalize(cpos)', 'cpos / max(length(cpos),1.e-6)')
     .replace(/float fade = [^\n]+/,'float fade = 1.;')
     .replace(/float fade2= [^\n]+/,'float fade2= 0.;')
     .replace(/float glow = [^\n]+/,'float glow = 1.;')
@@ -34,7 +41,7 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
   Object.assign(uniforms, {
     toneMappingExposure:{value:1}, uGain:{value:1}, uFocus:{value:15}, uTexel:{value:new THREE.Vector2()},
   });
-  let profile=null;
+  let phoneProfile=null,desktopProfile=null;
   const compositeMaterial=new THREE.ShaderMaterial({
     uniforms,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending,
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -95,11 +102,12 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
       skyUniforms.uViewOffset.value.set((framing.center[0]-.5)*2*uniforms.uSkyCover.value.x,(framing.center[1]-.5)*2*uniforms.uSkyCover.value.y);
       // Phones raymarch only the visible crop. On a tall screen more than
       // two thirds of the original landscape shader would be off screen.
-      if(profile){
+      if(phoneProfile){
         skyUniforms.uWindow.value.copy(uniforms.uSkyCover.value);
         uniforms.toneMappingExposure.value=renderer.toneMappingExposure;
         uniforms.uTexel.value.set(1/width,1/height);
       }
+      const profile=phoneProfile??desktopProfile;
       const scale=Math.min(1,2048/Math.max(width,height),Math.sqrt((profile?.skyPixels??2000000)/(width*height)));
       const renderWidth=Math.max(1,Math.floor(width*scale)),renderHeight=Math.max(1,Math.floor(height*scale));
       if(target.width!==renderWidth||target.height!==renderHeight){target.setSize(renderWidth,renderHeight);hasFrame=false;}
@@ -120,17 +128,19 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
     dispose(){dispose();}
   }
   const pass=new CosmosPass();pass.name='Selected Cosmos Museum Galaxy Shader';
+  function invalidate(){target.dispose();hasFrame=false;}
+  function setDesktopProfile(next){desktopProfile=next;}
   function setPhoneProfile(next,phoneDepth){
-    const switched=!!profile!==!!next;
-    profile=next;
+    const switched=!!phoneProfile!==!!next;
+    phoneProfile=next;
     if(!switched)return;
-    if(profile)compositeMaterial.defines.PHONE_PASS=1;
+    if(phoneProfile)compositeMaterial.defines.PHONE_PASS=1;
     else delete compositeMaterial.defines.PHONE_PASS;
     compositeMaterial.needsUpdate=true;
-    uniforms.tDepth.value=profile?phoneDepth:depthTexture;
+    uniforms.tDepth.value=phoneProfile?phoneDepth:depthTexture;
     skyUniforms.uWindow.value.set(1,1);
-    uniforms.uSubjectRadius.value.x=profile?.37:.23;
-    stats.scale=framing.scale=skyUniforms.uViewScale.value=profile?.68:.74;
+    uniforms.uSubjectRadius.value.x=phoneProfile?.37:.23;
+    stats.scale=framing.scale=skyUniforms.uViewScale.value=phoneProfile?.68:.74;
     hasFrame=false;
   }
   function update(_time,delta=0,{playing=true,reading=false,subjectScale=1,focus=15,gain=1}={}){
@@ -159,5 +169,5 @@ export function createGalaxyDepth({camera,depthTexture,mobile=false}={}){
     if(disposed)return;disposed=true;pass.enabled=false;
     target.dispose();skyMaterial.dispose();compositeMaterial.dispose();skyQuad.dispose();compositeQuad.dispose();group.clear();
   }
-  return {pass,group,update,setQuietRect,setPhoneProfile,dispose,stats};
+  return {pass,group,update,setQuietRect,setPhoneProfile,setDesktopProfile,invalidate,dispose,stats};
 }

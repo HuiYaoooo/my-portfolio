@@ -115,6 +115,7 @@ const Specimen = memo(function Specimen({ page }) {
         if (cancelled) return;
         const instance = createBotanicalScene(host.current, {
           intro: !reduced(), onReady: () => setStatus('ready'),
+          onUnavailable: () => setStatus('unavailable'),
         });
         scene.current = instance;
         instance.setProject(projects[0], 0);
