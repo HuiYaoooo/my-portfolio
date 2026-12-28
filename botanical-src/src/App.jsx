@@ -3,9 +3,10 @@ import { createBotanicalScene } from './scene.js';
 import { preloadProjectContent } from './PortfolioPages.jsx';
 import { ReadingTransition } from './ReadingTransition.jsx';
 import { useLanguage } from './i18n.jsx';
-import { projectZh } from './i18n-copy.js';
+import { localizeProject } from './i18n-copy.js';
 import { ExternalArrow } from './ExternalArrow.jsx';
-import { projects, materialModes, projectGroups, currentRoute, articleLayouts } from './portfolio-config.js';
+import { projects, materialModes, projectGroups, currentRoute } from './portfolio-config.js';
+import { experienceSection, scrollToExperience } from './internships.js';
 import './home-focus.css';
 
 const nextMode = current => materialModes[(materialModes.findIndex(([key])=>key===current)+1)%materialModes.length][0];
@@ -54,7 +55,7 @@ function useCallouts(host, nodes, reading, language) {
 
 export function App() {
   const {language,setLanguage,t}=useLanguage();
-  const localProject=project=>language==='zh'?{...project,...projectZh[project.number],...project.zh}:project;
+  const localProject = project => localizeProject(project, language);
   const canvasHost = useRef(null);
   const scene = useRef(null);
   const anchorNodes = useRef({});
@@ -72,7 +73,8 @@ export function App() {
   const [introComplete,setIntroComplete]=useState(()=>currentRoute()!=='#home'||matchMedia('(prefers-reduced-motion: reduce)').matches);
   const playIntro=useRef(!introComplete);
   const openProject=projects.find(project=>project.route===route);
-  const view=openProject?'project':/^#(experience|education|internships|projects|entrepreneurship|honors)$/.test(route)?'experience':route==='#contact'?'contact':'home';
+  const view=openProject?'project':experienceSection(route)?'experience':route==='#contact'?'contact':'home';
+  const entryLanguage = route.startsWith('#internship-') && language;
   const reading=view!=='home';
   const positionCallouts = useCallouts(canvasHost, anchorNodes, reading, language);
   const photoSpace=openProject?.gallery===true;
@@ -151,19 +153,18 @@ export function App() {
       if(canvasHost.current?.parentElement)canvasHost.current.parentElement.scrollTop=0;
       scene.current?.setReadingMode?.(reading,view==='project'&&!openProject?.gallery,view==='project',photoSpace);
       const pane=document.querySelector('.reading-layer.is-current .content-view');
-      const target=route==='#experience'?pane:pane?.querySelector(`#${route.slice(1)}`);
-      if(view==='experience'&&target&&route!=='#experience')target.scrollIntoView({block:'start'});
+      if(view==='experience'&&route!=='#experience')scrollToExperience(pane,route);
       else {pane?.scrollTo(0,0);pane?.querySelector('.back-to-scene')?.focus({preventScroll:true});}
     });
     return()=>cancelAnimationFrame(frame);
-  },[route,reading,openProject,view,photoSpace]);
+  },[route,reading,openProject,view,photoSpace,entryLanguage]);
   useEffect(() => {
     if(!playing||!ready||still)return;
     const timer=setInterval(()=>{if(!document.hidden)setMode(nextMode);},10000);
     return ()=>clearInterval(timer);
   }, [playing,ready,still,mode]);
 
-  return <main className={`observatory ${ready ? 'is-ready' : ''} ${!introComplete?'is-entering':''} ${reading?'hide-labels':''} ${playing?'':'is-paused'} ${reading?'is-content':''} ${openProject&&!photoSpace?'is-project-reader':''} ${photoSpace?'is-photo-space':''} ${articleLayouts[openProject?.number]||''}`}>
+  return <main className={`observatory ${ready ? 'is-ready' : ''} ${!introComplete?'is-entering':''} ${reading?'hide-labels':''} ${playing?'':'is-paused'} ${reading?'is-content':''} ${openProject&&!photoSpace?'is-project-reader':''} ${photoSpace?'is-photo-space':''} ${openProject?.layout||''}`}>
     <div className="scene-host" ref={canvasHost} data-state={sceneStatus} role="region" aria-label={t('3D portfolio installation: drag to rotate, use the wheel or arrow keys to browse projects, or swipe on mobile','三维作品装置：鼠标拖动旋转，滚轮或左右方向键切换作品，手机横滑切换')} aria-hidden={reading||still} tabIndex={reading||still?-1:0} />
     <div className="edge-shade" aria-hidden="true" />
     {reading&&!photoSpace&&<div className="content-shade" aria-hidden="true" />}
@@ -173,14 +174,23 @@ export function App() {
     </header>
     {!reading&&<h1 className="scene-heading-only"><span>{t('TO BE A CREATIVE','成为富有创造力的')}</span><span>{t('AI PRODUCT BUILDER','AI 产品构建者')}</span></h1>}
     <div className="botanical-annotations" aria-label={t('Project links on the botanical installation','模型上的作品链接')} aria-hidden={reading||still} inert={reading||still}>
-      {[['vessel','vessel',0],['corolla','flower',1],['vine','vine',2],['fourth','fourth',3],['fifth','right',4],['sixth','sixth',5],['seventh','right',6]].map(([anchor,style,index])=><a key={anchor} className={`annotation annotation--${style}${active===index?' is-active':''}`} ref={el=>{anchorNodes.current[anchor]=el;}} href={projects[index].route}><span className="anchor-point" /><span className="annotation-rule" /><span className="annotation-copy"><b>{projects[index].number} / {localProject(projects[index]).title.toUpperCase()}</b><small>{t('View project','查看作品')} <ExternalArrow /></small></span></a>)}
+      {projects.map((project,index) => (
+        <a key={project.route} className={`annotation annotation--${index % 2 ? 'flower' : 'right'}${active===index?' is-active':''}`}
+          ref={el=>{anchorNodes.current[index]=el;}} href={project.route}>
+          <span className="anchor-point" /><span className="annotation-rule" />
+          <span className="annotation-copy">
+            <b>{project.number} / {localProject(project).title.toUpperCase()}</b>
+            <small>{t('View project','查看作品')} <ExternalArrow /></small>
+          </span>
+        </a>
+      ))}
       <div className="annotation annotation--future" ref={el=>{anchorNodes.current.future=el;}}><span className="anchor-point" /><span className="annotation-rule" /><span className="annotation-copy"><b>{t('NEXT TO BLOOM…','待绽放…')}</b></span></div>
     </div>
     {(!reading||leavingIndex)&&<nav className={`project-index ${reading?'is-leaving':''}`} aria-label={t('Choose a project','选择作品')} aria-hidden={reading} inert={reading}>
       <span className="eyebrow">{t('INDEX','作品目录')} <span className="index-count">01—{String(projects.length).padStart(2,'0')}</span></span>
       <div className="project-list">{projectGroups.map((group,groupIndex)=><section className="project-group" key={group.id} aria-labelledby={`index-${group.id}`} style={{'--enter-delay':`${300+groupIndex*85}ms`}}>
         <h2 className="project-group-title" id={`index-${group.id}`}>{t(group.title,group.zh)}</h2>
-        <div className="project-group-items">{projects.filter(project=>group.numbers.includes(project.number)).map(project=>{
+        <div className="project-group-items">{group.items.map(project=>{
           const index=projects.indexOf(project);
           return <button key={project.number} className={`${active===index?'active':''} ${openingIndex===index?'is-opening':''}`} aria-pressed={active===index} onPointerEnter={event=>{if(event.pointerType==='mouse')prepareProject(index,120);}} onPointerLeave={()=>clearTimeout(preloadTimer.current)} onFocus={()=>prepareProject(index)} onClick={event=>openFromIndex(event,index)}><span className="project-number">{project.number}</span><span className="project-name">{localProject(project).title}<span className="project-indicator"><ExternalArrow /></span></span></button>;
         })}</div>

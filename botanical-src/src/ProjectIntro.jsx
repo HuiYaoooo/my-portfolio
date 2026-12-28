@@ -4,7 +4,7 @@ import './project-intro.css';
 
 // Keep individual credits separate from what the team designed or measured.
 const introductions = {
-  '01': {
+  '#project-wildlife': {
     dates: '2022.03 — 2023.02',
     overview: [
       'A proposal for Beijing’s old neighborhoods invites residents to follow habitat signs through the hutongs and build nest boxes for swifts.',
@@ -15,7 +15,7 @@ const introductions = {
       '为五种动物设计的导视系统、栖息装置方案和社区应用原型。',
     ],
   },
-  '02': {
+  '#project-hihi': {
     dates: '2025.07 — 2025.08',
     overview: [
       'HiHi is an AI companion for people who eat alone. It helps them choose a meal, chats as they eat and asks how they feel afterward.',
@@ -27,7 +27,7 @@ const introductions = {
     ],
     outcome: ['First place in the Food Sustainability Track.', '食品可持续赛道第一名。'],
   },
-  '03': {
+  '#project-mood': {
     overview: [
       'A journal for tracing a feeling back to a moment in your day. Each entry keeps the event and your physical sensations alongside the emotion.',
       '有些感受，回到当时的情境才容易理解。写日记时，可以把发生的事、身体的反应和当时的情绪一起记下来。',
@@ -37,7 +37,7 @@ const introductions = {
       '可直接试写的日记应用。记录保存在本机，应用根据心情推荐简短的关怀练习。',
     ],
   },
-  '04': {
+  '#project-philippines': {
     overview: [
       'In San Simon, Philippines, seasonal floods threaten homes along the Pampanga River. Our plan uses locally recovered plastic to build panels for elevated housing.',
       '在菲律宾圣西蒙，邦板牙河的季节性洪水威胁着沿岸住宅。我们提出在社区内回收废塑料，制成架高住宅所需的板材。',
@@ -48,7 +48,7 @@ const introductions = {
       '13 张图纸从洪水风险分析展开，呈现蓄水系统、住宅和社区回收工厂的规划方案。',
     ],
   },
-  '05': {
+  '#project-babylm': {
     dates: '2026.04 — 2026.08',
     overview: [
       'How much can a model learn from a language that accounts for just 10% of its training data? We varied the mix of languages while keeping the total at 50 million tokens.',
@@ -60,7 +60,7 @@ const introductions = {
       '荷兰语和印度尼西亚语各占训练数据的 10%，词元效率都达到单语训练的约 3 倍。',
     ],
   },
-  '06': {
+  '#project-research': {
     overview: [
       'Where does Southeast Asia’s imported plastic waste come from? The map traces trade routes into ten ASEAN countries from 2014 to 2024. The full platform also explores material composition and environmental impacts.',
       '东南亚进口的废塑料来自哪里？地图呈现了 2014 至 2024 年间废塑料流入东盟十国的路径。完整平台还可查看材料构成和环境影响。',
@@ -75,16 +75,18 @@ const introductions = {
 
 export function ProjectIntro({ project, children, titleArt }) {
   const { t } = useLanguage();
-  const intro = introductions[project.number];
+  const intro = introductions[project.route] ?? (project.outcome && {
+    dates: project.dates, overview: [project.summary], outcome: [project.outcome],
+  });
   if (!intro) return null;
   const role = intro.role ? t(...intro.role) : project.role;
-  const research = project.number === '05' || project.number === '06';
+  const research = project.presentation === 'poster' || !!project.site;
   return <header className="project-intro">
     <div className="project-intro-meta">
       <span>{project.number} / {project.category}</span>
       {intro.dates && <span>{intro.dates}</span>}
     </div>
-    <div className="project-intro-title"><h1>{project.number === '01' ? project.fullTitle : project.title}</h1>{titleArt}</div>
+    <div className="project-intro-title"><h1>{project.demoKind === 'urban' ? project.fullTitle : project.title}</h1>{titleArt}</div>
     {project.site && <a className="project-platform-link" href={project.site} target="_blank" rel="noopener noreferrer">
       {t('Explore the full platform', '打开废塑料探索平台')} <ExternalArrow />
     </a>}

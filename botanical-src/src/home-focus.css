@@ -43,12 +43,33 @@
   .botanical-annotations .annotation-rule { width: clamp(16px, 3vw, 33px); }
 }
 
-/* Keep the label outside the lower cluster even as the plant leans. */
-.botanical-annotations .annotation--flower .annotation-rule {
-  width:clamp(58px,min(11vh,11vw),130px);
+/* Leave room for the language switch and all ten entries at laptop heights. */
+.observatory:not(.phone) .project-index {
+  --index-font-size:clamp(14px,min(1.35vw,2.3vh),20px);
+  width:clamp(234px,31vw,346px);
+  top:clamp(92px,calc(31% - 110px),23%);
 }
-.botanical-annotations .annotation--fourth .annotation-rule {
-  width:clamp(38px,min(7vh,7vw),88px);
+.observatory:not(.phone) .project-list { gap:clamp(17px,calc(6vh - 20px),32px); }
+.observatory:not(.phone) .project-list button { line-height:1.5; }
+.observatory:not(.phone) .project-number { font-size:max(10px,.7em); }
+.observatory:not(.phone) .project-group-items { gap:clamp(5px,1vh,10px); }
+.observatory:not(.phone) .project-group-title {
+  font-size:clamp(10px,.78vw,12px);
+  letter-spacing:.065em;
+  text-transform:uppercase;
+}
+.observatory:not(.phone) .project-group-title:lang(zh-CN) { font-size:12px; }
+.botanical-annotations .annotation--flower .annotation-rule {
+  width:clamp(32px,min(7vh,6vw),88px);
+}
+@media (max-width: 1000px) {
+  .botanical-annotations .annotation--flower .annotation-rule {width:25px}
+  .botanical-annotations .annotation-copy b {letter-spacing:.015em}
+}
+@media (max-height: 700px) {
+  .observatory:not(.phone) .project-list {gap:16px}
+  .observatory:not(.phone) .project-group-items {gap:5px}
+  .observatory:not(.phone) .project-index > .eyebrow {padding-bottom:13px}
 }
 
 /* When GPU rendering is unavailable keep the normal desktop navigation

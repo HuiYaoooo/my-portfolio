@@ -74,41 +74,45 @@ export const zhCopy = {
   "roles.teamLeader": "学生组长"
 };
 
-export const projectZh = {
-  "01": {
+const projectZh = {
+  "#project-wildlife": {
     "title": "城市动物回归",
     "fullTitle": "城市动物回归计划",
     "category": "产品 · 生态",
     "summary": "探索人与野生动物如何共享北京城市空间的参与式设计项目。通过栖息装置、社区应用、AR 科普和动手工作坊，将认识城市野生动物的过程与参与生态保护的机会连接起来"
   },
-  "02": {
+  "#project-hihi": {
     "title": "HiHi 陪伴系统",
     "fullTitle": "AI 驱动的情绪化饮食陪伴系统",
     "category": "产品 · 情感",
     "role": "核心成员 · 独立完成产品 Demo 搭建",
     "summary": "HiHi 是面向经常独自用餐的年轻人的 AI 用餐伙伴。项目将角色化陪伴与应用结合，整合感知情绪的饮食建议、餐间交流和饮食与情绪记录，让日常用餐更有连接感，也更关注个人感受"
   },
-  "03": {
+  "#project-mood": {
     "title": "情绪日记",
     "fullTitle": "情绪日记",
     "category": "产品 · 身心健康",
     "role": "产品设计 · 开发 · 部署",
     "summary": "一款移动端优先的情绪日记，帮助用户记录感受、识别触发因素，并找到一个关怀自己的小行动"
   },
-  "06": {
+  "#project-research": {
     "title": "废塑料研究平台",
     "fullTitle": "东南亚废塑料研究平台",
     "category": "研究 · 数据",
     "role": "研究 · 数据建模 · 可视化",
     "summary": "以证据为基础，追踪东盟十国的废塑料流动。项目连接 2014–2024 年双边贸易数据、2022 年来源归因与 CSP-MFA v12.1，将跨境路线、聚合物构成、物质路径与环境影响串联，并明确区分观测、估算和模型结果"
   },
-  "07": {
+  "#photography": {
     "title": "摄影",
     "fullTitle": "途中片段",
     "category": "摄影",
     "summary": "一组关于地点、天气、建筑，以及途中片刻的摄影笔记"
   }
 };
+
+export function localizeProject(work, language) {
+  return language === 'zh' ? { ...work, ...projectZh[work.route], ...work.zh } : work;
+}
 
 // Award names stay emphasized when Chinese copy replaces the authored English text.
 const honorNamesZh = {

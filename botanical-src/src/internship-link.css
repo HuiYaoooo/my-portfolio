@@ -1,0 +1,33 @@
+.internship-link {
+  display: grid;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: clamp(44px, 7vh, 80px);
+  padding-block: 8px;
+  color: #d7e7fb;
+  font-size: clamp(17px, 1.45vw, 22px);
+  line-height: 1.4;
+}
+.internship-link > span:first-child {
+  font-size: clamp(11px, .94vw, 14px);
+  color: #94afcf;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.internship-link > span:last-child { display: flex; align-items: center; gap: .45em; }
+.internship-link svg { flex: none; }
+.internship-link:is(:focus-visible, :hover) { color: #fff; }
+.internship-link:focus-visible { outline: 1px solid #acd6fc; outline-offset: 4px; }
+.content-view--experience .resume-entry[id] { scroll-margin-top: 85px; }
+/* The phone's sticky tabs sit below the reader's top padding. */
+.phone .content-view--experience .resume-entry[id] { scroll-margin-top: calc(66px + clamp(18px, 3dvh, 32px)); }
+.resume-entry[id]:focus { outline: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .internship-link svg { transition: transform .28s ease-out; }
+  .internship-link:is(:focus-visible, :hover) svg { transform: translate(2px, -2px); }
+  .resume-entry[id]:focus .resume-row strong { animation: internship-arrive 1.8s ease-out; }
+  @keyframes internship-arrive {
+    35%, 60% { color: white; text-shadow: 0 0 12px #8bbef78c; }
+  }
+}

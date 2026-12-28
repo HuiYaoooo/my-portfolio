@@ -1,5 +1,7 @@
 import { ProjectIntro } from './ProjectIntro.jsx';
 import { NextProject } from './NextProject.jsx';
+import { InternshipLink } from './InternshipLink.jsx';
+import { experienceSection } from './internships.js';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import experienceHtml from './content/experience.html?raw';
 import contactHtml from './content/contact.html?raw';
@@ -12,7 +14,7 @@ import { HiHiStory } from './HiHiStory.jsx';
 import { WildlifeStory } from './WildlifeStory.jsx';
 import './experience.css';
 import { useLanguage } from './i18n.jsx';
-import { localizeHtml, projectZh } from './i18n-copy.js';
+import { localizeHtml, localizeProject } from './i18n-copy.js';
 import { addContactIcons } from './contact-icons.js';
 import './project-narrative.css';
 import './contact-polish.css';
@@ -25,6 +27,8 @@ function moduleLoader(importModule,exportName){
 const loadPdf=moduleLoader(()=>import('./InlinePdf.jsx'),'InlinePdf');
 const loadMap=moduleLoader(()=>import('./ResearchExplorer.jsx'),'ResearchExplorer');
 const loadGallery=moduleLoader(()=>import('./PhotographyGallery.jsx'),'PhotographyGallery');
+const loadEvaluation=moduleLoader(()=>import('./EvaluationStory.jsx'),'EvaluationStory');
+const EvaluationStory=lazy(loadEvaluation);
 const InlinePdf=lazy(loadPdf);
 const WildlifePdf=lazy(moduleLoader(()=>import('./WildlifePdf.jsx'),'InlinePdf'));
 const ResearchExplorer=lazy(loadMap);
@@ -47,9 +51,10 @@ function warmCover(src){
 
 export function preloadProjectContent(project){
   const pending=[];
+  if(project?.evaluation)return Promise.allSettled([loadEvaluation()]);
   if(project?.demoKind==='urban')return Promise.allSettled([warmCover(habitatMap)]);
   if(project?.demoKind==='hihi')return Promise.allSettled([warmCover('/hihi-demo/assets/hihi/hihi-original-curious.png')]);
-  if(project?.number==='04')return Promise.allSettled([warmCover(firstBoard)]);
+  if(project?.layout==='is-floodplain')return Promise.allSettled([warmCover(firstBoard)]);
   if(project?.pdf)pending.push(loadPdf());
   if(project?.site)pending.push(loadMap());
   if(project?.gallery)pending.push(loadGallery());
@@ -75,10 +80,10 @@ function MediaLoading({kind,project}){
 
 function ExperienceSections() {
   const {t}=useLanguage();
-  const [active,setActive]=useState(()=>window.location.hash.slice(1));
+  const [active,setActive]=useState(()=>experienceSection(window.location.hash));
   const [ripple,setRipple]=useState(null);
   useEffect(()=>{
-    const change=()=>setActive(window.location.hash.slice(1));
+    const change=()=>setActive(experienceSection(window.location.hash));
     window.addEventListener('hashchange',change);
     return()=>window.removeEventListener('hashchange',change);
   },[]);
@@ -97,9 +102,9 @@ function ExperienceSections() {
 
 export function PortfolioPages({view,project:sourceProject,projects:sourceProjects, mobile=false, children}) {
   const {language,t}=useLanguage();
-  const localProject=work=>language==='zh'?{...work,...projectZh[work.number],...work.zh}:work;
+  const localProject = work => localizeProject(work, language);
   const project=sourceProject?localProject(sourceProject):null;
-  const paper=mobile && project?.number==='05';
+  const paper=mobile && project?.presentation==='poster';
   const abstract=paper ? t(
     'How much can a model learn from a language that makes up just 10% of its training data? In a three-language experiment, Dutch and Indonesian each reached about three times the token efficiency of their monolingual baselines.',
     '如果一种语言只占训练数据的 10%，模型能从中学到多少？在三语实验中，荷兰语和印度尼西亚语的词元使用效率都约为各自单语基线的 3 倍。'
@@ -150,9 +155,12 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
       <Suspense fallback={<MediaLoading kind="pdf" project={project}/>}><WildlifePdf src={project.pdf} cover={project.cover} title={project.title} originalApp={project.demo} direction="vertical" initialOpen/></Suspense>
     </HiHiStory>}
     {project?.demoKind==='mood'&&<JournalStory project={project} mobile={mobile}/>}
-    {project?.number==='04'&&<FloodplainStory project={project} mobile={mobile}/>}
-    {view==='project'&&!['01','02','03','04'].includes(project.number)&&<>
-      {mobile ? <header className="page-heading"><span className="eyebrow">{project.category}</span><h1>{paper?project.title:project.fullTitle||project.title}</h1>
+    {project?.layout==='is-floodplain'&&<FloodplainStory project={project} mobile={mobile}/>}
+    {view==='project'&&project.evaluation&&<Suspense fallback={<header className="project-intro" aria-busy="true"><h1>{project.title}</h1></header>}>
+      <EvaluationStory key={project.route} project={project}/>
+    </Suspense>}
+    {view==='project'&&!project.layout&&!project.evaluation&&<>
+      {mobile && !project.outcome ? <header className="page-heading"><span className="eyebrow">{project.category}</span><h1>{paper?project.title:project.fullTitle||project.title}</h1>
         {project.site&&<a className="project-platform-link" href={project.site} target="_blank" rel="noopener noreferrer"><span>{t('Explore the full platform','打开废塑料探索平台')}</span><svg className="external-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10" /></svg></a>}
         {project.role&&<p>{paper?t('Group research project','小组合作研究'):project.role}</p>}
         <p className="project-overview">{abstract}</p></header> : <ProjectIntro project={project}/>}
@@ -166,12 +174,20 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
         {!project.pdf&&project.demo&&<div className="project-demo-solo"><Suspense fallback={<MediaLoading kind="demo" />}><InlineDemo src={project.demo} title={t(`${project.title} interactive demo`,`${project.title}交互演示`)} kind={project.demoKind} /></Suspense></div>}
         {project.site&&<Suspense fallback={<MediaLoading kind="map" />}><ResearchExplorer /></Suspense>}
       {(project.details?.length>0||project.tables?.length>0)&&<div className="project-narrative" aria-label={t('Project details and results','项目详情与结果')}>
-        {project.number==='05'&&<section className="project-narrative-section"><h2>{project.fullTitle}</h2>{mobile && <p>{project.summary}</p>}</section>}
-        {project.details?.map(section=><section key={section.heading} className="project-narrative-section"><h2>{section.heading}</h2>{section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}{section.items?.length>0&&<ul>{section.items.map(item=><li key={item}>{item}</li>)}</ul>}</section>)}
+        {project.presentation==='poster'&&<section className="project-narrative-section"><h2>{project.fullTitle}</h2>{mobile && <p>{project.summary}</p>}</section>}
+        {project.details?.map(section=><section key={section.heading} className="project-narrative-section">
+          <h2>{section.heading}</h2>
+          {section.modules && <dl className="platform-modules">
+            {section.modules.map(([name,description])=><div key={name}><dt lang="en">{name}</dt><dd>{description}</dd></div>)}
+          </dl>}
+          {section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}
+          {section.items?.length>0&&<ul>{section.items.map(item=><li key={item}>{item}</li>)}</ul>}
+        </section>)}
         {project.tables?.map(table=><section key={table.title} className="project-result-section"><h2>{table.title}</h2><div className="project-result-scroll" tabIndex={0} role="region" aria-label={table.title}><table><thead><tr>{table.columns.map(column=><th key={column} scope="col">{column}</th>)}</tr></thead><tbody>{table.rows.map((row,index)=><tr key={index}>{row.map((cell,column)=><td key={column}>{cell}</td>)}</tr>)}</tbody></table></div><p className="project-table-caption">{table.caption}</p></section>)}
-        {!mobile && project.number==='05' && <p className="research-credit">{t('Collaborative research · Hui Yao, co-author. The full author list appears on the poster.', '小组合作研究 · 惠尧为共同作者之一，完整署名见海报。')}</p>}
+        {!mobile && project.presentation==='poster' && <p className="research-credit">{t('Collaborative research · Hui Yao, co-author. The full author list appears on the poster.', '小组合作研究 · 惠尧为共同作者之一，完整署名见海报。')}</p>}
       </div>}
     </>}
+    {project && <InternshipLink project={project} />}
     {nextLink}
     {children}
   </section>;

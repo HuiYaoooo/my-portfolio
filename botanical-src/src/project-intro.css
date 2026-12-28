@@ -94,3 +94,34 @@
 .is-project-reader:not(.phone) .project-result-scroll table {font-size:clamp(13px,1vw,15px)}
 .is-project-reader:not(.phone) .project-table-caption {font-size:13px}
 .is-project-reader:not(.phone) .content-view--workspace .back-to-scene {font-size:12px}
+
+.content-view .project-narrative:has(.platform-modules) {
+  container:operations / inline-size;
+  max-width:1050px;
+  color:#b8c9df;
+}
+.project-narrative:has(.platform-modules) h2 {
+  color:#e2ecfb;
+  font-size:clamp(23px,3.45cqi,34px);
+  letter-spacing:-.015em;
+  margin-bottom:clamp(16px,2.5cqi,25px);
+}
+.project-narrative:has(.platform-modules) section {margin-bottom:clamp(36px,5.6cqi,60px)}
+.platform-modules {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(22px,3cqi,36px) 6%;
+  margin:0;
+}
+.platform-modules dt {
+  color:#9cdce8;
+  font:500 clamp(16px,2cqi,20px)/1.35 var(--font-ui);
+}
+.platform-modules dd,.project-narrative:has(.platform-modules) p {
+  margin:8px 0 0;
+  font-size:clamp(15px,1.72cqi,17px);
+  line-height:1.75;
+}
+@container operations (max-width:600px) {
+  .platform-modules {grid-template-columns:1fr}
+}

@@ -54,7 +54,7 @@ export function HiHiStory({project,mobile=false,Demo,children}){
     <section className="hh-meal">
       <div className="hh-copy">
         {mobile ? <header>
-          <span className="hh-label">{t('02 / Product & interaction','02 / 产品与交互')}</span>
+          <span className="hh-label">{project.number} / {t('Product & interaction','产品与交互')}</span>
           <div className="hh-wordmark">
             <h1>HiHi</h1>
             {mascot}

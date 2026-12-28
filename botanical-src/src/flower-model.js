@@ -357,14 +357,18 @@ export function createMorningGlory({ materials = {} } = {}) {
   compactMeshes(group);
 
   group.updateMatrixWorld(true);
+  // Project links climb from the vessel to the top flower, alternating sides.
   const anchors = {
-    corolla: V(-.54,2.25,.36),
-    vine: V(.10,3.25,.20),
-    vessel: V(.52,1.20,.15),
-    fourth: V(-.10,4.26,.05),
-    fifth: V(-.40,5.28,.02),
-    sixth: V(-.32,6.27,.04),
-    seventh: V(-.45,7.22,.14),
+    0: V(.68,1.16,.15),
+    1: V(-.98,1.83,.22),
+    2: V(1.02,2.47,.17),
+    3: V(-.83,3.24,.18),
+    4: V(.74,3.88,.25),
+    5: V(-.19,4.54,.30),
+    6: V(.24,5.34,.16),
+    7: V(-.43,5.94,.05),
+    8: V(-.3,6.56,.04),
+    9: V(-.65,7.14,.19),
     future: V(.13,7.87,.15),
   };
   function update(time, strength = 1) {

@@ -1,19 +1,17 @@
 import { Component, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLanguage } from './i18n.jsx';
-import { projectZh } from './i18n-copy.js';
-import { projects, materialModes as modes, projectGroups as groups, currentRoute, articleLayouts } from './portfolio-config.js';
+import { localizeProject } from './i18n-copy.js';
+import { projects, materialModes as modes, projectGroups as groups, currentRoute } from './portfolio-config.js';
 import { PortfolioPages, preloadProjectContent } from './PortfolioPages.jsx';
+import { experienceSection, scrollToExperience } from './internships.js';
 
-const about = /^#(experience|education|internships|projects|entrepreneurship|honors)$/;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const two = n => String(n).padStart(2, '0');
-const localized = (work, language) => language === 'zh'
-  ? { ...work, ...projectZh[work.number], ...work.zh } : work;
 
 function describePage(route) {
   const index = projects.findIndex(item => item.route === route);
   const project = projects[index];
-  const view = project ? 'project' : about.test(route) ? 'experience' :
+  const view = project ? 'project' : experienceSection(route) ? 'experience' :
     route === '#contact' ? 'contact' : route === '#work' ? 'work' : 'home';
   return { route, view, project, index, key:project?.number ?? view };
 }
@@ -210,11 +208,11 @@ function WorkList({ projects, groups, memory, active }) {
     <h1>{t('Work','作品')}<sup>{two(projects.length)}</sup></h1>
     {groups.map((group, i) => <section key={group.id} style={{'--group': i}}>
       <h2>{t(group.title, group.zh)}</h2>
-      {projects.filter(p => group.numbers.includes(p.number)).map(project =>
+      {group.items.map(project =>
         <a key={project.route} href={project.route}
           data-last={memory.current.last === project.route || undefined}
           onPointerDown={() => preloadProjectContent(project)}>
-          <span>{project.number}</span>{localized(project, language).title}
+          <span>{project.number}</span>{localizeProject(project, language).title}
         </a>)}
     </section>)}
   </nav>;
@@ -224,7 +222,7 @@ function NextWork({ next, total }) {
   const { t, language } = useLanguage();
   return <a className="phone-next" href={next.route} data-next onPointerDown={() => preloadProjectContent(next)}>
     <span>{t('Next project','下一个作品')} <span>{next.number} / {two(total)}</span></span>
-    <span>{localized(next, language).title}<Arrow/></span>
+    <span>{localizeProject(next, language).title}<Arrow/></span>
   </a>;
 }
 
@@ -245,6 +243,8 @@ export function MobilePortfolio() {
   const root = useRef(null);
   const memory = useRef({ scroll: 0, last: null });
   const {route,view,project} = page;
+  const { language } = useLanguage();
+  const entryLanguage = route.startsWith('#internship-') && language;
   const reading = view !== 'home' && view !== 'work';
 
   // Replace sibling articles, so even after "Next" the back gesture takes a
@@ -254,7 +254,7 @@ export function MobilePortfolio() {
     if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
         event.shiftKey || event.altKey || link.target) return;
     const hash = link.hash;
-    const subsection = about.test(hash) && view === 'experience';
+    const subsection = experienceSection(hash) && view === 'experience';
     const up = link.hasAttribute('data-up');
     const next = link.hasAttribute('data-next');
     event.preventDefault();
@@ -281,14 +281,14 @@ export function MobilePortfolio() {
     if (project) memory.current.last = route;
     const pane = root.current.querySelector('.phone-sheet:not([data-exit]) .content-view');
     if (view === 'experience' && route !== '#experience') {
-      pane?.querySelector('#' + route.slice(1))?.scrollIntoView({block:'start',behavior:reduced() ? 'instant' : 'smooth'});
+      scrollToExperience(pane, route, true);
     } else if (reading) {
       pane?.scrollTo(0,0);
       root.current.querySelector('.phone-back')?.focus({preventScroll:true});
     }
-  }, [route, view, project, reading]);
+  }, [route, view, project, reading, entryLanguage]);
 
-  return <main ref={root} className={`observatory phone ${reading?'is-content':''} ${project?.gallery?'is-photo-space':''} ${articleLayouts[project?.number]||''}`}
+  return <main ref={root} className={`observatory phone ${reading?'is-content':''} ${project?.gallery?'is-photo-space':''} ${project?.layout||''}`}
     data-page={view} data-direction={direction} onPointerDownCapture={press} onClick={navigate}>
     <Specimen page={reading?'reading':view}/>
     <TopBar section={view} project={project} total={projects.length}/>

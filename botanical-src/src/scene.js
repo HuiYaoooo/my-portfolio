@@ -405,7 +405,7 @@ export function createBotanicalScene(host,callbacks={}) {
   let width=host.clientWidth,height=host.clientHeight,zoom=1;
   let angle=-.1,pitch=0,dragging=false,lastX=0,lastY=0;
   let manualBaseline=-.1;
-  const projectPoses=[0,.28,-.14,.24,-.24,.16,-.18];
+  const projectPoses=[0,.28,-.14,.24,-.24,.16,-.18,.22,-.15,.12];
   let pointer={x:0,y:0},playing=!reduced,disposed=false,clock=4.5,previous=performance.now(),frame;
   let spectralTarget=0,activeIndex=-1,rotationVelocity=0,rotationTarget=-.1;
   let iridescenceTarget=0,flowTarget=1,rippleTarget=0,depthEnabled=true,currentMode='flow',lastTouch=-1;
@@ -734,8 +734,6 @@ export function createBotanicalScene(host,callbacks={}) {
     stage.updateWorldMatrix(true,false);
     const result={};
     for(const [name,anchor] of Object.entries(plant.anchors)){projected.copy(anchor).applyMatrix4(stage.matrixWorld).project(camera);result[name]={x:(projected.x*.5+.5)*width,y:(-.5*projected.y+.5)*height,visible:projected.z<1};}
-    if(result.corolla)result.corolla.x-=12;
-    if(result.vine)result.vine.x+=12;if(result.vessel)result.vessel.x+=15;
     const labels=callbacks.onAnchors?.(result)??[];
     if(orbit.group.visible){
       orbit.letters.updateWorldMatrix(true,false);
