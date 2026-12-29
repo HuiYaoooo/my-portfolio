@@ -1,5 +1,6 @@
 import { ProjectIntro } from './ProjectIntro.jsx';
 import { NextProject } from './NextProject.jsx';
+import { CaseAccess, CaseProcess } from './CaseAccess.jsx';
 import { InternshipLink } from './InternshipLink.jsx';
 import { experienceSection } from './internships.js';
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
@@ -27,8 +28,6 @@ function moduleLoader(importModule,exportName){
 const loadPdf=moduleLoader(()=>import('./InlinePdf.jsx'),'InlinePdf');
 const loadMap=moduleLoader(()=>import('./ResearchExplorer.jsx'),'ResearchExplorer');
 const loadGallery=moduleLoader(()=>import('./PhotographyGallery.jsx'),'PhotographyGallery');
-const loadEvaluation=moduleLoader(()=>import('./EvaluationStory.jsx'),'EvaluationStory');
-const EvaluationStory=lazy(loadEvaluation);
 const InlinePdf=lazy(loadPdf);
 const WildlifePdf=lazy(moduleLoader(()=>import('./WildlifePdf.jsx'),'InlinePdf'));
 const ResearchExplorer=lazy(loadMap);
@@ -51,7 +50,6 @@ function warmCover(src){
 
 export function preloadProjectContent(project){
   const pending=[];
-  if(project?.evaluation)return Promise.allSettled([loadEvaluation()]);
   if(project?.demoKind==='urban')return Promise.allSettled([warmCover(habitatMap)]);
   if(project?.demoKind==='hihi')return Promise.allSettled([warmCover('/hihi-demo/assets/hihi/hihi-original-curious.png')]);
   if(project?.layout==='is-floodplain')return Promise.allSettled([warmCover(firstBoard)]);
@@ -156,10 +154,12 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
     </HiHiStory>}
     {project?.demoKind==='mood'&&<JournalStory project={project} mobile={mobile}/>}
     {project?.layout==='is-floodplain'&&<FloodplainStory project={project} mobile={mobile}/>}
-    {view==='project'&&project.evaluation&&<Suspense fallback={<header className="project-intro" aria-busy="true"><h1>{project.title}</h1></header>}>
-      <EvaluationStory key={project.route} project={project}/>
-    </Suspense>}
-    {view==='project'&&!project.layout&&!project.evaluation&&<>
+    {view==='project'&&project.caseSlug&&<article className="public-case" data-case={project.caseSlug}>
+      <ProjectIntro project={project}/>
+      <CaseProcess project={project}/>
+      <CaseAccess project={project}/>
+    </article>}
+    {view==='project'&&!project.layout&&!project.caseSlug&&<>
       {mobile && !project.outcome ? <header className="page-heading"><span className="eyebrow">{project.category}</span><h1>{paper?project.title:project.fullTitle||project.title}</h1>
         {project.site&&<a className="project-platform-link" href={project.site} target="_blank" rel="noopener noreferrer"><span>{t('Explore the full platform','打开废塑料探索平台')}</span><svg className="external-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M7 7h10v10" /></svg></a>}
         {project.role&&<p>{paper?t('Group research project','小组合作研究'):project.role}</p>}
@@ -177,9 +177,6 @@ export function PortfolioPages({view,project:sourceProject,projects:sourceProjec
         {project.presentation==='poster'&&<section className="project-narrative-section"><h2>{project.fullTitle}</h2>{mobile && <p>{project.summary}</p>}</section>}
         {project.details?.map(section=><section key={section.heading} className="project-narrative-section">
           <h2>{section.heading}</h2>
-          {section.modules && <dl className="platform-modules">
-            {section.modules.map(([name,description])=><div key={name}><dt lang="en">{name}</dt><dd>{description}</dd></div>)}
-          </dl>}
           {section.paragraphs?.map(paragraph=><p key={paragraph}>{paragraph}</p>)}
           {section.items?.length>0&&<ul>{section.items.map(item=><li key={item}>{item}</li>)}</ul>}
         </section>)}

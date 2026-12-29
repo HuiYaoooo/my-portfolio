@@ -93,11 +93,11 @@ export function ProjectIntro({ project, children, titleArt }) {
     <p className="project-intro-overview">{t(...intro.overview)}</p>
     <dl>
       {role && <div>
-        <dt>{t('My role', '我的角色')}</dt>
-        <dd>{role}</dd>
+        <dt>{project.contribution ? role : t('My role', '我的角色')}</dt>
+        <dd>{project.contribution ?? role}</dd>
       </div>}
       <div>
-        <dt>{research ? t('Key finding', '主要发现') : t('Outcome', '核心成果')}</dt>
+        <dt>{project.resultLabel ?? (research ? t('Key finding', '主要发现') : t('Outcome', '核心成果'))}</dt>
         <dd>{t(...intro.outcome)}</dd>
       </div>
     </dl>
