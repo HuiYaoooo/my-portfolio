@@ -1,4 +1,4 @@
-import{d as yp}from"./index-DcTjFdGu.js";/**
+import{d as yp}from"./index-y-hWRO0Y.js";/**
  * @license
  * Copyright 2010-2024 Three.js Authors
  * SPDX-License-Identifier: MIT

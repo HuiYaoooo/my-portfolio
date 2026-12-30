@@ -97,22 +97,29 @@
 .ig-close {position:absolute;z-index:1;right:12px;top:12px;width:40px;height:40px;padding:0;display:grid;place-items:center;border-radius:50%;color:#b0c7e3}
 .ig-close:focus-visible {outline-offset:-5px}
 .ig-dialog h2 {font-size:clamp(24px,6vw,30px);margin:24px 0 0}
-.ig-dialog p {font:400 15px/1.8 var(--font-ui);color:#b9cce3;margin:12px 0 23px;text-wrap:pretty}
+.ig-dialog form,.ig-dialog h2+.ig-text {margin-top:19px}
 .ig-primary {background:linear-gradient(110deg,#e1efff,var(--ice));color:#081729;font-size:15px;font-weight:500;min-height:46px;padding:0 21px;gap:17px}
 .ig-primary:disabled {opacity:.8}
 .ig-dialog form .ig-primary {width:100%;margin-top:18px}
 .ig-dialog label {display:block;font-size:14px;line-height:1.5;text-align:left;color:#c1d4ec}
-.ig-dialog input,.ig-dialog textarea {
+.ig-dialog input {
   display:block;min-width:0;width:100%;resize:vertical;padding:12px 14px;
   background:#030d1e73;border:1px solid #abcfff40;border-radius:13px;margin-top:7px;
   font:400 16px/1.45 var(--font-ui);color:#ecf5ff;transition:border-color .16s ease,box-shadow .16s ease;
 }
 .ig-dialog input::placeholder {color:#92a9c5}
-.ig-dialog :is(input,textarea):focus {outline:none;border-color:var(--ice);box-shadow:0 0 0 3px var(--tint)}
-.ig-dialog small {display:block;font-size:12px;line-height:1.65;color:#9ab3ce;text-wrap:pretty;overflow-wrap:anywhere}
-.ig-dialog form>.ig-primary+small {margin-top:12px}
+.ig-dialog input:focus {outline:none;border-color:var(--ice);box-shadow:0 0 0 3px var(--tint)}
+.ig-dialog small {display:block;margin-top:12px;font-size:16px;line-height:1.55;color:#e1edff;overflow-wrap:anywhere}
+.ig-privacy {margin:12px 0 -10px}
+.ig-privacy summary {
+  display:flex;align-items:center;gap:7px;width:fit-content;min-height:36px;
+  cursor:pointer;list-style:none;color:var(--ice);font:450 13px/1.5 var(--font-ui)
+}
+.ig-privacy summary::-webkit-details-marker {display:none}
+.ig-privacy summary::after {content:'';width:6px;height:6px;border-right:1px solid;border-bottom:1px solid;transform:translateY(-2px) rotate(45deg);transition:transform .2s var(--ease)}
+.ig-privacy[open] summary::after {transform:translateY(1px) rotate(225deg)}
+.ig-dialog .ig-privacy p {font:400 13px/1.65 var(--font-ui);color:#c1d4ec;margin:4px 0 10px;text-wrap:pretty}
 .ig-access .ig-text {padding:4px 0;font-size:13px;line-height:1.5;color:var(--ice);text-underline-offset:4px;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--ice) 40%,transparent)}
-.ig-rows {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .ig-access [role="alert"] {color:#ffbdb0;font-size:14px;margin:12px 0 0}
 .ig-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;scroll-margin-top:25px;outline:none;margin-bottom:12px}
 .ig-reader {display:block;position:relative;width:100%;border:0;color-scheme:normal;background:transparent}

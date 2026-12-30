@@ -7,21 +7,21 @@ import './inline-gate.css';
 const topics = {
   dewu: {
     zh: ['导购对话的五维评测','用户说「再轻一点」时，助手能否记住之前的预算和用途？一段多轮对话需要从五个维度分别判断。',
-      '从同一段对话的两种回答出发，对照人工评分标准，再看分阶段引导的 A/B 实验结果。', ['理解与分类','消歧与澄清','鲁棒性','推理与引导','信息丰富度']],
+      ['理解与分类','消歧与澄清','鲁棒性','推理与引导','信息丰富度']],
     en: ['Five dimensions of shopping assistance','When a shopper asks for something lighter, does the assistant remember their budget and intended use? Five criteria guide a review of the conversation.',
-      'Compare two replies, explore the scoring rubric and see how the guidance performed in an A/B test.', ['Understanding','Clarification','Robustness','Reasoning','Information depth']],
+      ['Understanding','Clarification','Robustness','Reasoning','Information depth']],
   },
   nio: {
     zh: ['从异常对话到版本复验','同一个问题换了版本，回答改善了吗？沿着一次问题排查，查看平台如何把使用数据、对话和评测记录串在一起。',
-      '查看运营平台的功能设计、对话与执行链路的关联方式，以及从测试到上线的维护流程。',['使用总览','对话检索','问题归因','评测标注','版本对比']],
+      ['使用总览','对话检索','问题归因','评测标注','版本对比']],
     en: ['From a flagged reply to a version check','Did the next release resolve the issue? Follow a conversation from the usage dashboard to version comparison.',
-      'Explore the platform, the connection between queries and execution traces, and the path from testing to release.', ['Usage overview','Conversations','Issue analysis','Review','Version checks']],
+      ['Usage overview','Conversations','Issue analysis','Review','Version checks']],
   },
   zhihuishu: {
     zh: ['知识卡片的证据核验','一篇论文可能与主题相关，却无法支撑卡片里的具体结论。评审时需要把结论和引用段落放在一起核对。',
-      '查看不同模型如何分工，沿着引用回到原文，再按知识卡片的质量标准逐项复核。',['模型分工','文献筛选','证据核验','质量评审','入库复核']],
+      ['模型分工','文献筛选','证据核验','质量评审','入库复核']],
     en: ['Evidence behind a knowledge card','A paper can be relevant to a topic without supporting a specific claim. Reviewers need to see the claim and its source passage together.',
-      'See how models share the work, trace a citation to its source and apply the quality criteria for publication.', ['Model roles','Source selection','Claim checks','Quality review','Publication']],
+      ['Model roles','Source selection','Claim checks','Quality review','Publication']],
   },
 };
 const origin = new URL(import.meta.env.VITE_CASE_ORIGIN || 'https://cases.yaohui.me').origin;
@@ -56,21 +56,21 @@ function Bloom() {
     })}
   </svg>;
 }
-function Glimpse({data, open, status}) {
+function Glimpse({data, open}) {
   const {t}=useLanguage();
   return <div className="ig-sample">
     <h2>{data[0]}</h2>
     <p>{data[1]}</p>
     <div className="ig-paper">
       <div aria-hidden="true" className="ig-lines">
-        {data[3].map((title,i)=><div className="ig-line" key={title}>
+        {data[2].map((title,i)=><div className="ig-line" key={title}>
           <span><small>0{i+1}</small>{title}</span>
           <div><i style={{width:[84,98,75,90,67][i]+'%'}}/><i style={{width:[49,53,65,44,60][i]+'%'}}/></div>
           <b>{[0,1,2,3,4].map(k=><i key={k}/>)}</b>
         </div>)}
       </div>
       <button className="ig-trigger" onClick={open} aria-haspopup="dialog">
-        <Glyph name="lock"/>{status==='pending'?t('Check request','查看申请进度'):t('View full case','查看完整内容')}<Glyph name="arrow"/>
+        <Glyph name="lock"/>{t('View full case','查看完整内容')}<Glyph name="arrow"/>
       </button>
     </div>
   </div>;
@@ -131,7 +131,7 @@ export function ReadingGate({project}) {
   const data=topics[slug][language];
   const area=useRef(null), dialog=useRef(null), input=useRef(null);
   const reveal=useRef(false),mailSent=useRef(false),seq=useRef(0);
-  const [session,save]=useState({state:'locked'}), [step,show]=useState('welcome');
+  const [session,save]=useState({state:'locked'}), [step,show]=useState('email');
   const [email,edit]=useState(''),[error,warn]=useState(''),[busy,wait]=useState(false);
   const sizeBefore=useRef(0);
   const go=next=>{
@@ -141,19 +141,11 @@ export function ReadingGate({project}) {
   };
   const granted=session.state==='granted';
   const begin=()=>{
-    go(session.state==='locked'?(mailSent.current?'mail':'welcome'):session.state);
+    go(session.state==='denied'?'denied':mailSent.current?'mail':'email');
     dialog.current.showModal();
-    dialog.current.querySelector('h2')?.focus({preventScroll:true});
+    if(!mailSent.current)input.current?.focus({preventScroll:true});
   };
   const close=()=>dialog.current?.close();
-  const setAccess=(reply,jump=false)=>{
-    if(reply.state==='granted'){
-      close();
-      reveal.current=jump;
-    }
-    save(reply);
-    go(reply.state==='locked'?'welcome':reply.state);
-  };
   useEffect(()=>{
     const c=new AbortController();
     const refresh=async()=>{
@@ -173,12 +165,16 @@ export function ReadingGate({project}) {
           reveal.current=Boolean(active||returning||mailSent.current);
           mailSent.current=false;
           close();
-        }else if(returning||(active&&reply.state!=='locked')){
+        }else if(reply.state==='denied'){
           mailSent.current=false;
-          show(reply.state==='locked'?'email':reply.state);
+          show('denied');
+          if(returning&&!active)dialog.current.showModal();
+        }else if(returning||reply.state!=='locked'){
+          // A browser may isolate the reader cookie. Keep a top-level path available.
+          show('separate');
           if(!active)dialog.current.showModal();
-        }else if(active&&reply.state==='locked'){
-          show(prev=>['pending','request','denied'].includes(prev)?'email':prev);
+        }else if(active){
+          show(prev=>prev==='denied'?'email':prev);
         }
         save(reply);
       }catch{
@@ -189,7 +185,7 @@ export function ReadingGate({project}) {
     window.addEventListener('pageshow',refresh);
     document.addEventListener('visibilitychange',refresh);
     const timer=setInterval(()=>{
-      if(mailSent.current||area.current?.matches('[data-state="pending"],[data-state="granted"]'))refresh();
+      if(mailSent.current||area.current?.dataset.state==='granted')refresh();
     },30000);
     return ()=>{c.abort();clearInterval(timer);window.removeEventListener('pageshow',refresh);document.removeEventListener('visibilitychange',refresh)};
   },[slug,project.route]);
@@ -203,7 +199,7 @@ export function ReadingGate({project}) {
       node.scrollTop=0;
     }
     if(step==='email')input.current?.focus({preventScroll:true});
-    else if(dialog.current?.open)dialog.current.querySelector('[data-primary]')?.focus({preventScroll:true});
+    else if(dialog.current?.open)dialog.current.querySelector('h2')?.focus({preventScroll:true});
   },[step]);
   async function run(action,fields) {
     if (busy) return;
@@ -216,9 +212,9 @@ export function ReadingGate({project}) {
         go('mail');
       }else{
         mailSent.current=false;
-        if(action==='logout')edit('');
-        setAccess(result,true);
-        if(result.state==='locked'&&dialog.current?.open)go('email');
+        edit('');
+        save(result);
+        go('email');
       }
     }catch(e){
       const msg=e.message==='429'?t('Please wait before trying again.','发送过于频繁，请稍后重试。')
@@ -232,55 +228,37 @@ export function ReadingGate({project}) {
     run('start',{email:email.trim().toLowerCase(),lang:language});
   };
   const primary=(label,action)=><button data-primary className="ig-primary" type={action?'button':'submit'} disabled={busy} onClick={action}>{busy?t('One moment…','请稍候…'):label}<Glyph name="arrow"/></button>;
-  const change=<button type="button" className="ig-text" disabled={busy} onClick={()=>run('logout',{})}>{t('Use another email','换个邮箱')}</button>;
   const title={
-    welcome:t('Read the full case','阅读完整案例'),email:t('Read as a guest','访客阅读'),mail:t('Check your inbox','查看验证邮件'),
-    request:t('Request access','申请阅读'),pending:t('Request submitted','申请已提交'),denied:t('Request declined','申请未通过'),
+    email:t('Read the full case','阅读完整案例'),mail:t('Open the link in your email','请点击邮件中的链接'),
+    separate:t('Continue reading','继续阅读'),denied:t('Access restricted','暂时无法阅读'),
   }[step];
   return <section ref={area} data-state={session.state} className="ig-access" aria-label={t('Detailed case study','项目详细内容')}>
     {granted?<Embedded slug={slug} reveal={reveal} reset={()=>run('logout',{})}/>:
-      <Glimpse data={data} status={session.state} open={begin}/>}
+      <Glimpse data={data} open={begin}/>}
     <dialog className="ig-dialog" aria-labelledby="ig-dialog-title" ref={dialog} onClick={e=>{if(e.target===e.currentTarget)close()}}>
       <div className="ig-glass">
-        {step==='welcome'&&<Bloom/>}
+        {step==='email'&&<Bloom/>}
         <button className="ig-close" aria-label={t('Close','关闭')} onClick={close}><Glyph name="close"/></button>
         <div className="ig-kicker"><Glyph name={step==='mail'?'mail':'lock'}/>{project.number} <span>/</span> {project.title}</div>
         <div key={step} className="ig-stage">
           <h2 id="ig-dialog-title" tabIndex="-1" style={{outline:'none'}}>{title}</h2>
-          {step==='welcome'&&<>
-
-            <p>{data[2]}</p>
-            {primary(t('Read as a guest','访客阅读'),()=>go('email'))}
-          </>}
           {step==='email'&&<form onSubmit={send}>
-            <p>{t('Guests on the list can read immediately after verifying their email. Others can request access.','已获授权的邮箱验证后即可阅读，其他访客可在验证后申请。')}</p>
             <label>{t('Email address','邮箱地址')}
               <input type="email" name="email" ref={input} maxLength={254} required value={email} onChange={e=>{edit(e.target.value);warn('')}} placeholder="name@company.com" autoComplete="email"/>
             </label>
             {primary(t('Send access link','发送访问链接'))}
-            <small>{t('Your email, access time and result are logged. The case is watermarked.','系统会记录邮箱、访问时间与结果。案例带有访客水印。')}</small>
           </form>}
           {step==='mail'&&<>
-            <p>{t('Open the link in your email to continue. It expires in 15 minutes.','点击邮件中的链接继续阅读，链接在 15 分钟内有效。')}</p>
             <small>{email}</small>
             <button type="button" className="ig-text" disabled={busy} onClick={()=>{mailSent.current=false;go('email')}}>{t('Change email or resend','修改邮箱或重新发送')}</button>
           </>}
-          {step==='request'&&<form onSubmit={e=>{e.preventDefault();run('request',Object.fromEntries(new FormData(e.currentTarget)))}}>
-            <p>{t('Email verified. Please add your organization and role. Your application will be saved for review.','邮箱已验证。请补充公司和职位，供站主审核。系统会保存申请信息。')}</p>
-            <div className="ig-rows">
-              <label>{t('Organization','公司或机构')}<input name="company" required maxLength={100} pattern=".*\S.*"/></label>
-              <label>{t('Role','职位')}<input name="position" required maxLength={100} pattern=".*\S.*"/></label>
-            </div>
-            <label>{t('Purpose (optional)','访问目的（选填）')}<textarea name="purpose" maxLength={400} rows="2"/></label>
-            {primary(t('Submit request','提交申请'))}
-            {change}
-          </form>}
-          {step==='pending'&&<>
-            <p>{t('You can keep browsing while your request is reviewed.','等待站主审核期间，可以先浏览其他作品。')}</p>
-            {primary(t('Check status','查看申请进度'),()=>run('status',null))}
-            {change}
-          </>}
-          {step==='denied'&&<><p>{t('You can still view the project summary.','你仍可浏览公开的项目介绍。')}</p>{change}</>}
+          {step==='separate'&&<a className="ig-text" href={origin+'/'+slug+'?lang='+language}>{t('Open the case separately','单独打开完整案例')}</a>}
+          {step==='denied'&&<button type="button" className="ig-text" onClick={close}>{t('Back to the overview','返回项目介绍')}</button>}
+          {(step==='email'||step==='mail')&&<details className="ig-privacy">
+            <summary>{t('Privacy notice','隐私说明')}</summary>
+            <p>{t('The link works once and expires in 15 minutes. This browser can then open cases 01–03 for 24 hours. Your email appears as a watermark on each case.','邮件链接仅可使用一次，15 分钟内有效。验证后，同一浏览器可在 24 小时内阅读 01–03。正文会显示你的邮箱水印。')}</p>
+            <p>{t('We keep your verified email, first and last visit times, projects viewed and total visit count indefinitely. We keep individual visit records for 12 months.','我们会长期保留你的已验证邮箱、首次与最近访问时间、浏览过的项目和累计访问次数。每次访问的明细保留 12 个月。')}</p>
+          </details>}
         </div>
         {error&&<div role="alert">{error} <a className="ig-text" href="mailto:huiyao0607@sjtu.edu.cn">{t('Email me','邮件联系')}</a></div>}
       </div>
